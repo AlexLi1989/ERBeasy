@@ -6,15 +6,17 @@
 
 ## 技術棧 (Tech Stack)
 
-* **後端核心框架**：Python 3.15.2 + Django 5.x
-* **模板與動態交互**：Django Template Engine (DTL) + HTML5 / CSS3 + **HTMX**（負責側邊欄局部載入、願望清單收藏與即時狀態切換，無重型前端框架）
-* **關聯式資料庫**：**PostgreSQL**
-* **金流整合 (Payment Gateway)**：第三方付款閘道（如 Stripe / 模擬金流介面，處理需繳費課程之線上付款）
+* **後端核心框架**：Python 3.x + **Django 5.2**
+* **模板、樣式與動態交互**：Django Template Engine (DTL) + **Bootstrap 5** + `django-widget-tweaks` + **HTMX**（搭配 `django-htmx` 處理側邊欄局部載入、課程類別連動下拉選單、願望清單收藏及即時狀態切換，無重型前端框架）
+* **關聯式資料庫與驅動**：**PostgreSQL** + `psycopg2`
+* **資訊安全與敏感資料加密**：**`cryptography` (Fernet 對稱加密)** 搭配 SHA-256 雜湊索引，實現學生 `HKID` 的資料庫欄位級別加密（Field-Level Encryption）與快速查重
+* **金流整合 (Payment Gateway)**：第三方付款閘道（如 Stripe / 模擬金流介面，支援線上付款與失敗後重新補繳機制）
 * **事件驅動與排程引擎**：
   * **Django Signals**：即時處理達標狀態切換、錄取名單遴選、提早開班判定及候補遞補連鎖反應
-  * **Django Custom Admin Actions**：支援管理員批量批准達標班別發信，以及在拒絕／變更狀態時透過中間表單強制記錄原因日誌
+  * **Django Custom Admin Actions**：支援管理員批量審批開班，以及在拒絕／變更狀態時透過中間表單強制記錄原因日誌
   * **Linux Cron Job + Django Management Command**：每日 `00:00` 定時掃描逾期確認、截止班別及已結課班別
-* **郵件通知服務**：Django SMTP Email Backend（發送自動開戶臨時密碼、報名確認信、預留學額通知及加盟查詢電郵）
+* **郵件與開發輔助工具**：Django SMTP Email Backend（自動開戶臨時密碼與通知發信）、`python-dotenv`（環境變數管理）、`Pillow`（圖片處理）及 `django-debug-toolbar`（SQL 效能調優）
+
 
 ---
 
@@ -165,7 +167,6 @@ erbeasy/
 
 ### 1. 實體關聯圖 (Entity Relationship Diagram)
 
-
 ```mermaid
 erDiagram
     SCHOOL ||--o{ USER : "employs"
@@ -180,108 +181,108 @@ erDiagram
 
     SCHOOL {
         int id PK
-        string school_code UK "4 chars, e.g. HKCT"
-        string school_name UK
-        string phone_no
-        string school_address
-        date school_effective_date
-        date school_expiry_date
+        string school_code UK "max_length=4, unique, uppercase, e.g. HKCT"
+        string school_name UK "max_length=200, unique"
+        string phone_no "max_length=20"
+        string school_address "max_length=255"
+        boolean is_active "default=True"
     }
 
     USER {
         int id PK
-        string email UK
-        string password
-        string user_type "ADMIN / SCHOOL_REP / STUDENT"
-        string user_name
-        string user_post "Nullable"
-        string user_rank "Nullable"
-        string contact_no
-        boolean must_change_password
-        date effective_date
-        date expiry_date
-        int school_id FK "Nullable, for School Rep"
+        string email UK "max_length=254, unique, login username"
+        string password "max_length=128, hashed"
+        string user_type "max_length=20, choices: ADMIN/SCHOOL_REP/STUDENT"
+        string user_name "max_length=150"
+        string user_post "max_length=100, nullable"
+        string user_rank "max_length=50, nullable"
+        string contact_no "max_length=20"
+        boolean must_change_password "default=False"
+        date effective_date "not null"
+        date expiry_date "nullable"
+        int school_id FK "nullable, on_delete=SET_NULL"
     }
 
     STUDENT {
         int student_no PK
-        int user_id FK "OneToOne -> User"
-        string english_name
-        string chinese_name
-        string hkid "Encrypted at field-level"
-        string mobile
-        string residential_address
-        string corresponding_address
-        string education
-        string salary_range "LOW / MIDDLE / HIGH"
-        date effective_date
-        date expiry_date
+        int user_id FK "OneToOne -> User, on_delete=CASCADE"
+        string english_name "max_length=150"
+        string chinese_name "max_length=50, nullable"
+        string hkid "max_length=255, encrypted at field-level"
+        string hkid_hash UK "max_length=64, SHA-256 unique index for lookup"
+        string mobile "max_length=20"
+        string residential_address "max_length=255"
+        string corresponding_address "max_length=255, nullable"
+        string education "max_length=50"
+        string salary_range "max_length=20, choices: LOW/MIDDLE/HIGH"
+        date effective_date "not null"
+        date expiry_date "nullable"
     }
 
     COURSE {
         int id PK
-        string course_code UK "Base course identifier"
-        string course_name
-        text course_description
-        decimal no_of_hours
-        string course_type "Used for HTMX category filter"
-        string study_mode "FULL_TIME / HALF_TIME"
-        decimal base_fee
-        date course_effective_date
-        date course_expiry_date
+        string course_code UK "max_length=10, unique"
+        string course_name "max_length=200"
+        text course_description "not null"
+        decimal no_of_hours "max_digits=5, decimal_places=1"
+        string course_type "max_length=100, category filter"
+        string study_mode "max_length=20, choices: FULL_TIME/HALF_TIME"
+        decimal base_fee "max_digits=8, decimal_places=2, default=0.00"
+        date course_effective_date "not null"
+        date course_expiry_date "nullable"
     }
 
     COURSE_CLASS {
         int id PK
-        string class_code UK "12 chars: [4-char School][5-char School-Course Seq][3-digit Approval Seq]"
-        string class_name
-        int course_id FK
-        int school_id FK
-        string teacher
-        int min_students
-        int class_size
-        date class_start_date
-        date class_end_date
-        date reg_expiry_date
-        string venue
-        string class_status "8 stages (see State Diagram)"
-        text admin_remarks "Nullable, ERB/School Admin reason log"
+        string class_code UK "max_length=12, unique, nullable before approval"
+        string class_name "max_length=200"
+        int course_id FK "on_delete=PROTECT"
+        int school_id FK "on_delete=PROTECT"
+        string teacher "max_length=100"
+        int min_students "positive int, min=1"
+        int class_size "positive int, >= min_students"
+        date class_start_date "not null"
+        date class_end_date "not null"
+        date reg_expiry_date "not null"
+        string venue "max_length=255"
+        string class_status "max_length=30, 8 stages"
+        text admin_remarks "nullable, reason log"
     }
 
     REGISTRATION {
         int registration_no PK
-        int student_id FK
-        int class_id FK
-        int choice "1 (1st Choice) or 2 (2nd Choice, Optional)"
-        string class_student_no "Nullable, assigned when enrolled"
-        boolean test_passed
-        decimal course_fee
-        decimal pay_amount
-        string pay_by "Nullable"
-        datetime payment_date "Nullable"
-        string payment_status "NOT_REQUIRED / UNPAID / FAILED / PAID"
-        string grade "Nullable, post-completion"
-        datetime registration_date
-        datetime offer_expires_at "Nullable"
-        string status "PENDING_PAYMENT / PENDING / OFFERED / ACCEPTED / DECLINED / DROPPED / TEST_FAILED / UNSUCCESSFUL"
-        text dropped_reason "Nullable, reason if dropped by Student, School, or ERB Admin"
+        int student_id FK "on_delete=CASCADE"
+        int class_id FK "on_delete=PROTECT"
+        int choice "choices: 1 or 2"
+        string class_student_no "max_length=20, nullable, assigned when enrolled"
+        boolean test_passed "default=False"
+        decimal course_fee "max_digits=8, decimal_places=2"
+        decimal pay_amount "max_digits=8, decimal_places=2, default=0.00"
+        string pay_by "max_length=50, nullable"
+        datetime payment_date "nullable"
+        string payment_status "max_length=20, NOT_REQUIRED/UNPAID/FAILED/PAID"
+        string grade "max_length=10, nullable"
+        datetime registration_date "auto_now_add=True"
+        datetime offer_expires_at "nullable"
+        string status "max_length=20, 8 statuses"
+        text dropped_reason "nullable"
     }
 
     ANNOUNCEMENT {
         int id PK
-        string title
-        text content
-        datetime published_at
-        boolean is_active
-        int author_id FK
+        string title "max_length=200"
+        text content "not null"
+        datetime published_at "auto_now_add=True"
+        boolean is_active "default=True"
+        int author_id FK "on_delete=SET_NULL, nullable"
     }
 
     NOTIFICATION {
         int id PK
-        int recipient_id FK
-        string message
-        boolean is_read
-        datetime created_at
+        int recipient_id FK "on_delete=CASCADE"
+        string message "max_length=255"
+        boolean is_read "default=False"
+        datetime created_at "auto_now_add=True"
     }
 ```
 
@@ -522,6 +523,42 @@ flowchart TD
 | **`Registration`** | `student` | 學生的志願報名、測試、付款與錄取紀錄 | `student` (FK), `class` (FK), `choice` (1 或 2), `test_passed`, `fee_amount`, `payment_status`, `created_at`, `offer_expires_at`, `status` |
 | **`Notification`** | `student` | 學生站內即時訊息通知 | `recipient` (FK -> User), `message`, `is_read`, `created_at` |
 | **`Announcement`** | `pages` | 系統首頁與最新消息公告 | `title`, `content`, `published_at`, `is_active`, `author` (FK) |
+
+---
+## 全站頁面與內容規劃 (Pages & Content Specification)
+
+### 1. 公開瀏覽與資訊區 (Public Pages)
+* **ERB 課程主頁 (ERB Courses Main Page / Index)**：平台首頁入口，展示重點招生消息、熱門課程推介、快速搜尋欄及報名流程導覽。
+* **最新消息頁 (News & Announcements Page)**：列出所有由 ERB Admin 發佈的官方公告、報名期通知及系統重要事項。
+* **搜尋結果頁 (Search Result Page)**：根據用戶在搜尋欄輸入的關鍵字（課程名稱、導師、學校或學科領域），即時列出匹配的課程與招生班別，支援點擊直達班別詳情。
+* **ERB 課程總覽頁 (ERB Courses Page)**：完整課程目錄，支援按學科領域（`course_type`）與修讀模式（全日制 / 半日制）篩選基礎課程。
+* **課程資訊詳情頁 (Course Information Page)**：展示單一基礎課程的詳細大綱、修讀時數、標準學費（`base_fee`）及有效日期，並在下方列出全港所有開辦該課程的班別清單供跨校比較。
+* **班別詳情頁 (Class Detail Page)**：顯示特定開辦班別的具體資訊，包括 12 碼班別編號（`class_code`）、開辦學校、授課導師、上課地點、開結課日期、目前開班狀態及「收藏／立即報名」入口。
+* **合作學校總覽與詳情頁 (Schools Directory & School Detail Page)**：展示所有合作教育機構名單，點擊可進入單一學校頁面查看其簡介、聯絡資訊及該校開辦的所有班別。
+* **報名指南與常見問題頁 (How It Works & FAQ Page)**：圖文說明薪金級別學費減免標準、雙志願先確認先得機制及退學限制規則。
+* **聯絡我們與學校加盟頁 (Contact & Partnership Page)**：提供查詢與新學校加盟申請表單，提交後自動觸發電郵通知 ERB Admin。
+
+### 2. 報名與交易漏斗區 (Registration & Payment Funnel)
+* **申請須知與志願選擇頁 (Application Information & Choice Selection Page)**：報名第一步，說明報名條款並透過 HTMX 課程類別連動選單，讓申請人挑選第一志願與第二志願（第二志願可留空）。
+* **個人資料與入息申報頁 (Registration Page)**：報名第二步，顯示已選班別代碼與名稱卡片，要求填寫個人資料（含 HKID、中英文姓名、電郵、地址等）及申報薪金級別（`salary_range`），系統同步進行 HKID 與 Email 衝突核對、歷史黑名單檢查及應繳學費計算。
+* **課程入學測試頁 (Course Admission Test Page)**：線上模擬入學測驗頁面（Dummy Test）；通過後方可繼續報名，若未通過則記錄 `TEST_FAILED` 並永久禁止再次報名該班別。
+* **學費結算摘要頁 (Payment Page)**：針對需繳費（`course_fee > 0`）的申請人，展示入息減免後的應繳金額明細、付款方式選擇及前往結帳按鈕（全額豁免者自動跳過此頁）。
+* **第三方付款閘道頁 (Payment Gateway Page)**：模擬／串接外部安全付款介面處理線上交易；若付款失敗或取消，系統仍保留帳號與 `PENDING_PAYMENT` 狀態供日後補繳。
+* **報名成功提示頁／視窗 (Registration Success Page / Modal)**：完成報名（免繳費或已付款）後顯示確認訊息，提示系統已發送確認電郵（若為新訪客則提示查收初始臨時密碼）。
+
+### 3. 帳號認證與學生工作區 (Auth & Student Workspace)
+* **系統登入頁 (User Login Page for Dashboard)**：統一登入入口，供學生及學校代表輸入電郵與密碼進入各自的工作區。
+* **首次登入強制重設密碼頁 (Force Password Reset Page)**：系統自動開戶並發送臨時密碼的學生，首次登入時必須先設定新密碼方可進入主控台。
+* **學生個人主控台 (Student Dashboard)**：透過 HTMX 側邊欄切換多個核心功能模組：
+  * **申請狀態與確認**：查看進行中志願及班別狀態（Pending / Opened / Rejected），支援在 `PENDING_PAYMENT` 狀態點擊重新付款、在 `PENDING` 階段主動退出，以及收到確認信後點擊「確認學額（先確認先得）」。
+  * **已入讀課程**：查看已成功確認入讀（`ACCEPTED`）的班別詳情、班內學號（`class_student_no`）及開課資訊。
+  * **願望清單與站內通知**：管理透過 HTMX 收藏的班別，並查看錄取通知與系統訊息。
+  * **歷史報名紀錄**：查閱過往已完成、結業成績（`grade`）、已取消或退學原因（`dropped_reason`）。
+* **個人資料設定頁 (User Profile Settings Page)**：供已登入用戶更新個人聯絡資料、薪金級別及修改密碼。
+
+### 4. 校方與系統管理後台 (School & Admin Panels)
+* **學校行政主控台 (School Admin / Representative Page)**：供學校代表管理所屬學校的開班業務，包括提交新開班申請、編輯尚在待審批（`PENDING_APPROVAL`）的班別、在人數達標（`READY_FOR_CONFIRMATION`）時手動核准發送確認信、查看各班確認學生名單與統計數據。
+* **ERB 課程與行政管理後台 (Class & ERB Admin Page)**：基於 Django Admin 建構的總管理後台，供 ERB Admin 管理基礎課程（`Course`）、合作學校（`School`）、發佈最新消息（`Announcement`）、審批新開班申請（核准後自動生成 12 碼 `class_code`），以及在拒絕或更改班別狀態時填寫原因日誌（`admin_remarks`）。
 
 ---
 ## 未來擴充與企業級架構演進 (Future Enhancements & Roadmap)

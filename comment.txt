@@ -1,9 +1,0 @@
-1. a student can apply Full-time course and/or Part-time class
-2. each course is under a Category e.g. IT, Business
-3. a course can be opened multiple classes from different schools
-3. a student can max simutaneously apply 2 classes (can be different Category or class come from same Course), min one class.
-4. after submitted, registration record created for each class submitted.
-5. user can login User Dashboard using email_account to cancel a class
-6. if a class is finally be opened (if applied student > min class quota), user use email account to login, then user can Cancel or Confirm the class. After confirmed, then student_id is auto assigned until the Class is full. Other pending student become Waiting List
-7.
-
