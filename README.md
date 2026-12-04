@@ -6,7 +6,7 @@
 
 ## 技術棧 (Tech Stack)
 
-* **後端核心框架**：Python 3.x + Django 5.x
+* **後端核心框架**：Python 3.15.2 + Django 5.x
 * **模板與動態交互**：Django Template Engine (DTL) + HTML5 / CSS3 + **HTMX**（負責側邊欄局部載入、願望清單收藏與即時狀態切換，無重型前端框架）
 * **關聯式資料庫**：**PostgreSQL**
 * **金流整合 (Payment Gateway)**：第三方付款閘道（如 Stripe / 模擬金流介面，處理需繳費課程之線上付款）
@@ -165,12 +165,14 @@ erbeasy/
 
 ### 1. 實體關聯圖 (Entity Relationship Diagram)
 
+
 ```mermaid
 erDiagram
-    SCHOOL ||--o{ USER : "has representatives"
+    SCHOOL ||--o{ USER : "employs"
+    USER ||--o| STUDENT : "has profile"
     SCHOOL ||--o{ COURSE_CLASS : "offers"
     COURSE ||--o{ COURSE_CLASS : "defines"
-    USER ||--o{ REGISTRATION : "submits"
+    STUDENT ||--o{ REGISTRATION : "submits"
     COURSE_CLASS ||--o{ REGISTRATION : "receives"
     USER }o--o{ COURSE_CLASS : "saves to wishlist"
     USER ||--o{ ANNOUNCEMENT : "publishes"
@@ -178,62 +180,91 @@ erDiagram
 
     SCHOOL {
         int id PK
-        string name UK
-        string address
-        string contact_email
-        string contact_phone
+        string school_code UK "4 chars, e.g. HKCT"
+        string school_name UK
+        string phone_no
+        string school_address
+        date school_effective_date
+        date school_expiry_date
     }
 
     USER {
         int id PK
-        string first_name
-        string last_name
         string email UK
         string password
-        date birthday
-        string role "ADMIN / SCHOOL_REP / STUDENT"
-        string income_level "LOW / MIDDLE / HIGH"
+        string user_type "ADMIN / SCHOOL_REP / STUDENT"
+        string user_name
+        string user_post "Nullable"
+        string user_rank "Nullable"
+        string contact_no
         boolean must_change_password
+        date effective_date
+        date expiry_date
         int school_id FK "Nullable, for School Rep"
+    }
+
+    STUDENT {
+        int student_no PK
+        int user_id FK "OneToOne -> User"
+        string english_name
+        string chinese_name
+        string hkid "Encrypted at field-level"
+        string mobile
+        string residential_address
+        string corresponding_address
+        string education
+        string salary_range "LOW / MIDDLE / HIGH"
+        date effective_date
+        date expiry_date
     }
 
     COURSE {
         int id PK
-        string title
-        string field_of_subject
+        string course_code UK "Base course identifier"
+        string course_name
+        text course_description
+        decimal no_of_hours
+        string course_type "Used for HTMX category filter"
         string study_mode "FULL_TIME / HALF_TIME"
         decimal base_fee
-        date effective_date
-        decimal attending_hours
-        text description
+        date course_effective_date
+        date course_expiry_date
     }
 
     COURSE_CLASS {
         int id PK
+        string class_code UK "12 chars: [4-char School][5-char School-Course Seq][3-digit Approval Seq]"
+        string class_name
         int course_id FK
         int school_id FK
         string teacher
         int min_students
         int class_size
-        date start_date
-        date end_date
-        date expiry_date
+        date class_start_date
+        date class_end_date
+        date reg_expiry_date
         string venue
-        string status "8 stages (see State Diagram)"
-        text admin_remarks "Nullable, reason log"
+        string class_status "8 stages (see State Diagram)"
+        text admin_remarks "Nullable, ERB/School Admin reason log"
     }
 
     REGISTRATION {
-        int id PK
+        int registration_no PK
         int student_id FK
         int class_id FK
-        int choice "1 (1st Choice) or 2 (2nd Choice)"
+        int choice "1 (1st Choice) or 2 (2nd Choice, Optional)"
+        string class_student_no "Nullable, assigned when enrolled"
         boolean test_passed
-        decimal fee_amount
-        string payment_status "NOT_REQUIRED / UNPAID / PAID"
-        datetime created_at
+        decimal course_fee
+        decimal pay_amount
+        string pay_by "Nullable"
+        datetime payment_date "Nullable"
+        string payment_status "NOT_REQUIRED / UNPAID / FAILED / PAID"
+        string grade "Nullable, post-completion"
+        datetime registration_date
         datetime offer_expires_at "Nullable"
-        string status "PENDING / OFFERED / ACCEPTED / DECLINED / DROPPED / UNSUCCESSFUL"
+        string status "PENDING_PAYMENT / PENDING / OFFERED / ACCEPTED / DECLINED / DROPPED / TEST_FAILED / UNSUCCESSFUL"
+        text dropped_reason "Nullable, reason if dropped by Student, School, or ERB Admin"
     }
 
     ANNOUNCEMENT {
@@ -260,21 +291,21 @@ erDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> PENDING_APPROVAL : 學校代表提交開班
-    PENDING_APPROVAL --> RECRUITING : Admin 批准公開招生
-    PENDING_APPROVAL --> CANCELLED : Admin 拒絕 (填寫 admin_remarks)
+    PENDING_APPROVAL --> RECRUITING : ERB Admin 批准公開招生 (生成 12 碼 class_code)
+    PENDING_APPROVAL --> CANCELLED : ERB Admin 拒絕 (填寫 admin remarks)
 
-    RECRUITING --> READY_FOR_CONFIRMATION : Signal 偵測報名 >= min_students
-    RECRUITING --> CANCELLED : 過期 (expiry_date) 未達標
+    RECRUITING --> READY_FOR_CONFIRMATION : Signal 偵測報名 >= min_students (通知校方)
+    RECRUITING --> CANCELLED : 過期 (reg_expiry_date) 未達標
 
-    READY_FOR_CONFIRMATION --> SENDING_CONFIRMATIONS : Admin Action 核准發信
-    READY_FOR_CONFIRMATION --> CANCELLED : Admin 拒絕 / 取消 (填寫原因)
+    READY_FOR_CONFIRMATION --> SENDING_CONFIRMATIONS : School Admin 於校方主控台核准發信
+    READY_FOR_CONFIRMATION --> CANCELLED : School Admin 決定取消 (填寫原因)
 
     SENDING_CONFIRMATIONS --> OPEN_AVAILABLE : 確認人數 >= min_students (提早成班)
     SENDING_CONFIRMATIONS --> CANCELLED : 候補耗盡且確認 < min_students
 
     OPEN_AVAILABLE --> OPEN_FULL : 確認人數 == class_size (額滿停止遞補)
-    OPEN_AVAILABLE --> COMPLETED : 過了 end_date 圓滿結課
-    OPEN_FULL --> COMPLETED : 過了 end_date 圓滿結課
+    OPEN_AVAILABLE --> COMPLETED : 過了 class_end_date 圓滿結課
+    OPEN_FULL --> COMPLETED : 過了 class_end_date 圓滿結課
 
     CANCELLED --> [*]
     COMPLETED --> [*]
@@ -335,36 +366,45 @@ sequenceDiagram
     participant Web as Django Views & DTL
     participant DB as PostgreSQL
     participant Sig as Django Signals
-    actor Adm as ERB Admin
+    actor Sch as 學校管理員 (School Admin)
     participant Mail as Email & Notification
 
-    %% 階段一：報名漏斗與自動開戶
-    S->>Web: 點擊 Apply、填寫個人資料與入息水平
-    Web->>Web: 計算學費 (base_fee & income_level)
-    S->>Web: 完成模擬入學測試 (test_passed = True)
-    opt 若計算學費 > 0
-        S->>Web: 導向 Payment Gateway 完成付款
-    end
-    Web->>DB: 建立 2 筆 Registration (choice 1 & 2, status=PENDING)
-    alt 訪客電郵尚未註冊
-        Web->>DB: 自動建立 Student 帳號 (產生臨時密碼)
-        Web->>Mail: 寄出「報名成功 ＋ 臨時密碼」確認信
-    else 現有會員
-        Web->>Mail: 寄出「報名成功」確認信
-    end
-    Web-->>S: 顯示報名成功 Modal
+    %% 階段一：報名漏斗、入學測試與自動開戶
+    S->>Web: 點擊 Apply、挑選志願(第2志願可留空)、填寫個人資料(含 HKID)與薪金級別
+    Web->>DB: 檢查 HKID / Email 是否有 DROPPED、DECLINED 或 TEST_FAILED 紀錄
+    Web->>Web: 計算學費 (base_fee & salary_range)
+    S->>Web: 提交模擬入學測試 (Dummy Test)
 
-    %% 階段二：達標與 Admin 人工把關
-    DB->>Sig: 觸發 Registration post_save
+    alt 測試未通過 (test_passed = False)
+        Web->>DB: 確保建立 User/Student 檔案並寫入 Registration (status=TEST_FAILED)
+        Web-->>S: 顯示未通過測試提示，永久限制再次報名該班別
+    else 測試通過 (test_passed = True)
+        opt 若計算學費 > 0
+            S->>Web: 導向 Payment Gateway 完成付款
+        end
+        Web->>DB: 建立 1 至 2 筆 Registration (status=PENDING)
+        alt 訪客電郵尚未註冊
+            Web->>DB: 自動建立 User & Student 檔案 (產生臨時密碼)
+            Web->>Mail: 寄出「報名成功 ＋ 臨時密碼」確認信
+        else 現有會員
+            Web->>Mail: 寄出「報名成功」確認信
+        end
+        Web-->>S: 顯示報名成功視窗 (Success Modal)
+    end
+
+    %% 階段二：達標通知校方與 School Admin 人工把關
+    DB->>Sig: 觸發 Registration post_save (僅限 status=PENDING)
     Sig->>DB: 檢查班別 PENDING 人數是否 >= min_students
     alt 人數達標
         Sig->>DB: 更新 Class.status = READY_FOR_CONFIRMATION
+        Sig->>Mail: 通知 School Admin 該班別已達開班門檻，請登入核准
     end
 
-    Adm->>DB: 於 Admin 後台核實並執行「批准發信」Action
-    DB->>Sig: 觸發 Class post_save (SENDING_CONFIRMATIONS)
-    Sig->>DB: 按 choice(1優先) -> created_at 選出最多 class_size 人設為 OFFERED
-    Sig->>Mail: 發送「預留學額確認信」與站內通知
+    Sch->>Web: 於學校主控台核實並點擊「批准發送確認信」
+    Web->>DB: 更新 Class.status = SENDING_CONFIRMATIONS
+    DB->>Sig: 觸發 Class post_save
+    Sig->>DB: 按 choice(1優先) -> registration_date 選出最多 class_size 人設為 OFFERED
+    Sig->>Mail: 發送「預留學額確認信」與站內通知給學生
 
     %% 階段三：學生確認、提早成班與一退一補連鎖反應
     alt 學生 A 接受學額 (Accept)
@@ -381,9 +421,94 @@ sequenceDiagram
         S->>Web: 點擊 Decline (或 Cron 00:00 標記超時 DECLINED)
         Web->>DB: 更新狀態為 DECLINED
         DB->>Sig: 觸發 Registration post_save (一退一補)
-        Sig->>DB: 撈取下一位 PENDING 候補者 (按 choice -> created_at) 設為 OFFERED
+        Sig->>DB: 撈取下一位 PENDING 候補者 (按 choice -> registration_date) 設為 OFFERED
         Sig->>Mail: 發送候補遞補確認信與站內通知
     end
+```
+### 5. 用戶瀏覽與操作流程圖 (End-to-End User Flow Chart)
+
+```mermaid
+flowchart TD
+    Start(["用戶開啟瀏覽器進入首頁 Index Page"]) --> Browse{"瀏覽或搜尋公開資訊"}
+
+    Browse -->|查看公告| News["最新消息頁 News"]
+    Browse -->|查詢合作機構| Schools["學校總覽與詳情頁 Schools"]
+    Browse -->|了解規則與聯絡| Info["報名指南 FAQ 與聯絡加盟表單"]
+    Browse -->|依目錄尋找課程| ERBCourses["ERB 課程總覽頁 ERB Courses Page"]
+    Browse -->|使用關鍵字搜尋欄| SearchBar["全站搜尋欄 Search Bar
+    輸入課程、導師或關鍵字直接檢索"]
+
+    ERBCourses --> CourseInfo["課程資訊詳情頁 Course Information Page
+    查看課程大綱、標準學費及開辦該課程的班別列表"]
+    CourseInfo --> ClassDetail["班別詳情頁 Class Detail Page
+    查看具體導師、上課地點、開結課日期及剩餘名額"]
+    SearchBar -->|點擊搜尋結果直達| ClassDetail
+
+    ClassDetail --> WishCheck{"是否點擊收藏?"}
+    WishCheck -->|是 - 已登入用戶| AddWish["HTMX 加入願望清單 Saved Classes"]
+    WishCheck -->|否 或 直接報名| ClickApply["點擊立即報名 Apply"]
+
+    ClickApply --> ChoiceForm["步驟一：選擇課程類別 Category
+    HTMX 動態載入班別選項，挑選第 1 與第 2 志願 - 第 2 志願可留空"]
+    ChoiceForm --> RegForm["步驟二：資訊卡片顯示已選 Class Code 與課程名稱
+    填寫個人資料含 HKID 與電郵、申報薪金級別 Salary Range"]
+    RegForm --> CalcFee["系統執行初步驗證 Preliminary Validation
+    檢查歷史黑名單並依薪金級別與 Base Fee 計算應繳學費"]
+    CalcFee --> MockTest["進入線上入學測試頁面 Dummy Test"]
+    MockTest --> TestResult{"是否通過測試?"}
+
+    TestResult -->|未通過 Failed| TestFail["寫入 Registration status=TEST FAILED
+    記錄 HKID 與電郵並永久禁止再次報名該班別"]
+    TestResult -->|通過 Passed| FeeCheck{"應繳學費大於 0 ?"}
+
+    %% 免繳費路徑
+    FeeCheck -->|否 - 全額豁免| GenRegFree["寫入 1 至 2 筆 Registration status=PENDING"]
+    GenRegFree --> EmailCheck{"電郵是否已註冊?"}
+
+    %% 需繳費路徑 (含付款失敗處理)
+    FeeCheck -->|是 - 需繳費| GenRegUnpaid["建立帳號並寫入 Registration status=PENDING PAYMENT"]
+    GenRegUnpaid --> Payment["導向 Payment Gateway 進行付款"]
+    Payment --> PayResult{"付款是否成功?"}
+
+    PayResult -->|付款成功 Paid| UpdatePaid["更新 status=PENDING 正式進入排隊隊列"]
+    UpdatePaid --> EmailCheck
+
+    PayResult -->|付款失敗或取消| PayFailAccount["保留帳號與 PENDING PAYMENT 狀態
+    寄出待付款提醒電郵 - 含臨時密碼若為新用戶"]
+    PayFailAccount --> Login
+
+    EmailCheck -->|未註冊 - 新訪客| AutoCreate["自動建立 User 與 Student 檔案
+    寄出報名成功與臨時密碼電郵"]
+    EmailCheck -->|已註冊 - 現有會員| SendConfirm["綁定現有帳號
+    寄出報名成功確認電郵"]
+
+    AutoCreate --> SuccessModal["顯示報名成功視窗 Success Modal"]
+    SendConfirm --> SuccessModal
+
+    Start -->|點擊右上角登入| Login["登入頁面 Login"]
+    SuccessModal --> Login
+    Login --> FirstLogin{"是否為首次臨時密碼登入?"}
+    FirstLogin -->|是 - 需重設密碼| ForceReset["強制導向重設密碼頁"]
+    ForceReset --> RoleRoute
+    FirstLogin -->|否| RoleRoute{"系統判斷 User Type 角色"}
+
+    RoleRoute -->|Student 學生| StuDash["學生主控台 HTMX 側邊欄切換"]
+    StuDash --> StuAction{"學生操作"}
+    StuAction -->|待繳費 PENDING PAYMENT| RetryPay["點擊重新付款按鈕 ➔ 再次導向 Payment Gateway"]
+    RetryPay --> Payment
+    StuAction -->|排隊中 PENDING| DropOut["主動退出志願 - 無進行中志願才重置報名表"]
+    StuAction -->|收到預留名額 OFFERED| AcceptDecline{"限期內回覆 Accept 或 Decline"}
+    AcceptDecline -->|Accept| Enrolled["正式入讀並自動取消另一志願"]
+    AcceptDecline -->|Decline| NextLine["觸發 Signal 遞補下一位候補者"]
+    StuAction -->|其他分頁| StuTabs["查看已入讀課程、歷史紀錄、通知與個人設定"]
+
+    RoleRoute -->|School Rep 學校代表| SchDash["學校代表主控台 - 數據概覽"]
+    SchDash --> SchAction["提交新開班申請與編輯待審班別
+    核准達標班別發信與查看確認學生名單"]
+
+    RoleRoute -->|ERB Admin 管理員| AdmDash["Django Admin 管理後台"]
+    AdmDash --> AdmAction["審批新開班並生成 12 碼 class code
+    拒絕或變更狀態並填寫 admin remarks"]
 ```
 ---
 ### 資料表詳細說明
