@@ -6,7 +6,7 @@
 
 ## 技術棧 (Tech Stack)
 
-* **後端核心框架**：Python 3.x + **Django 5.2**
+* **後端核心框架**：Python 3.15.2 + **Django 5.2**
 * **模板、樣式與動態交互**：Django Template Engine (DTL) + **Bootstrap 5** + `django-widget-tweaks` + **HTMX**（搭配 `django-htmx` 處理側邊欄局部載入、課程類別連動下拉選單、願望清單收藏及即時狀態切換，無重型前端框架）
 * **關聯式資料庫與驅動**：**PostgreSQL** + `psycopg2`
 * **資訊安全與敏感資料加密**：**`cryptography` (Fernet 對稱加密)** 搭配 SHA-256 雜湊索引，實現學生 `HKID` 的資料庫欄位級別加密（Field-Level Encryption）與快速查重
