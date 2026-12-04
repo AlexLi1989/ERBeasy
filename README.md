@@ -161,9 +161,9 @@ erbeasy/
    * 執行 `python manage.py check_expirations`：處理超時未回覆的 `OFFERED`（轉為 `DECLINED` 觸發遞補）、過期未達標的班別（轉為 `CANCELLED`）及已過 `end_date` 的開班（轉為 `COMPLETED`）。
 
 ---
-## 資料庫設計 (Database Schema & ERD)
+## 資料庫設計與系統狀態圖 (Database Schema & UML Diagrams)
 
-### 實體關聯圖 (Entity Relationship Diagram)
+### 1. 實體關聯圖 (Entity Relationship Diagram)
 
 ```mermaid
 erDiagram
@@ -219,7 +219,7 @@ erDiagram
         date end_date
         date expiry_date
         string venue
-        string status "8 stages (see docs)"
+        string status "8 stages (see State Diagram)"
         text admin_remarks "Nullable, reason log"
     }
 
@@ -254,6 +254,137 @@ erDiagram
     }
 ```
 
+### 2. 班別生命週期狀態機圖 (Class Lifecycle State Diagram)
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING_APPROVAL : 學校代表提交開班
+    PENDING_APPROVAL --> RECRUITING : Admin 批准公開招生
+    PENDING_APPROVAL --> CANCELLED : Admin 拒絕 (填寫 admin_remarks)
+
+    RECRUITING --> READY_FOR_CONFIRMATION : Signal 偵測報名 >= min_students
+    RECRUITING --> CANCELLED : 過期 (expiry_date) 未達標
+
+    READY_FOR_CONFIRMATION --> SENDING_CONFIRMATIONS : Admin Action 核准發信
+    READY_FOR_CONFIRMATION --> CANCELLED : Admin 拒絕 / 取消 (填寫原因)
+
+    SENDING_CONFIRMATIONS --> OPEN_AVAILABLE : 確認人數 >= min_students (提早成班)
+    SENDING_CONFIRMATIONS --> CANCELLED : 候補耗盡且確認 < min_students
+
+    OPEN_AVAILABLE --> OPEN_FULL : 確認人數 == class_size (額滿停止遞補)
+    OPEN_AVAILABLE --> COMPLETED : 過了 end_date 圓滿結課
+    OPEN_FULL --> COMPLETED : 過了 end_date 圓滿結課
+
+    CANCELLED --> [*]
+    COMPLETED --> [*]
+```
+### 3. 系統用例圖 (UML Use Case Diagram)
+
+```mermaid
+flowchart LR
+    %% 角色定義 (Actors)
+    Guest(["訪客 / 學生<br/>(Guest / Student)"])
+    SchoolRep(["學校代表<br/>(School Rep)"])
+    Admin(["系統管理員<br/>(ERB Admin)"])
+    Cron(["定時排程<br/>(Cron Job 00:00)"])
+
+    subgraph ERBeasy ["ERBeasy 跨校課程與志願報名系統"]
+        UC1("瀏覽首頁消息、課程與學校詳情")
+        UC2("收藏感興趣的班別 (HTMX Wishlist)")
+        UC3("填寫報名表、申報入息與線上測試")
+        UC4("條件式線上繳費 (Payment Gateway)")
+        UC5("追蹤志願進度、退出或 Accept/Decline 學額")
+        UC6("管理個人資料與修改密碼")
+
+        UC7("提交／編輯待審批開班申請")
+        UC8("查看開班數據概覽與確認學生名單")
+
+        UC9("管理基礎課程、學校與發佈最新消息")
+        UC10("審批開班申請與核准達標班別發信")
+        UC11("拒絕／變更班別狀態並記錄原因日誌")
+
+        UC12("掃描逾期確認、截止與結課班別")
+    end
+
+    %% 關聯連線
+    Guest --> UC1
+    Guest --> UC2
+    Guest --> UC3
+    UC3 -.->|需繳費時觸發| UC4
+    Guest --> UC5
+    Guest --> UC6
+
+    SchoolRep --> UC7
+    SchoolRep --> UC8
+    SchoolRep --> UC6
+
+    Admin --> UC9
+    Admin --> UC10
+    Admin --> UC11
+
+    Cron --> UC12
+```
+
+### 4. 報名漏斗、Admin 核准與「一退一補」循序圖 (UML Sequence Diagram)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as 學生 / 訪客 (Student)
+    participant Web as Django Views & DTL
+    participant DB as PostgreSQL
+    participant Sig as Django Signals
+    actor Adm as ERB Admin
+    participant Mail as Email & Notification
+
+    %% 階段一：報名漏斗與自動開戶
+    S->>Web: 點擊 Apply、填寫個人資料與入息水平
+    Web->>Web: 計算學費 (base_fee & income_level)
+    S->>Web: 完成模擬入學測試 (test_passed = True)
+    opt 若計算學費 > 0
+        S->>Web: 導向 Payment Gateway 完成付款
+    end
+    Web->>DB: 建立 2 筆 Registration (choice 1 & 2, status=PENDING)
+    alt 訪客電郵尚未註冊
+        Web->>DB: 自動建立 Student 帳號 (產生臨時密碼)
+        Web->>Mail: 寄出「報名成功 ＋ 臨時密碼」確認信
+    else 現有會員
+        Web->>Mail: 寄出「報名成功」確認信
+    end
+    Web-->>S: 顯示報名成功 Modal
+
+    %% 階段二：達標與 Admin 人工把關
+    DB->>Sig: 觸發 Registration post_save
+    Sig->>DB: 檢查班別 PENDING 人數是否 >= min_students
+    alt 人數達標
+        Sig->>DB: 更新 Class.status = READY_FOR_CONFIRMATION
+    end
+
+    Adm->>DB: 於 Admin 後台核實並執行「批准發信」Action
+    DB->>Sig: 觸發 Class post_save (SENDING_CONFIRMATIONS)
+    Sig->>DB: 按 choice(1優先) -> created_at 選出最多 class_size 人設為 OFFERED
+    Sig->>Mail: 發送「預留學額確認信」與站內通知
+
+    %% 階段三：學生確認、提早成班與一退一補連鎖反應
+    alt 學生 A 接受學額 (Accept)
+        S->>Web: 於 Dashboard 點擊 Accept
+        Web->>DB: 更新該志願為 ACCEPTED，並自動取消另一志願 (DROPPED)
+        DB->>Sig: 觸發 Registration post_save
+        opt 若 ACCEPTED 人數 >= min_students
+            Sig->>DB: 提早更新 Class.status = OPEN_AVAILABLE
+        end
+        opt 若 ACCEPTED 人數 == class_size
+            Sig->>DB: 更新 Class.status = OPEN_FULL (停止遞補)
+        end
+    else 學生 B 拒絕學額 (Decline) 或 Cron 掃描超時
+        S->>Web: 點擊 Decline (或 Cron 00:00 標記超時 DECLINED)
+        Web->>DB: 更新狀態為 DECLINED
+        DB->>Sig: 觸發 Registration post_save (一退一補)
+        Sig->>DB: 撈取下一位 PENDING 候補者 (按 choice -> created_at) 設為 OFFERED
+        Sig->>Mail: 發送候補遞補確認信與站內通知
+    end
+```
+---
 ### 資料表詳細說明
 
 | 資料表名稱 | 所屬 App | 說明 | 關鍵欄位與限制 |
@@ -265,3 +396,27 @@ erDiagram
 | **`Registration`** | `student` | 學生的志願報名、測試、付款與錄取紀錄 | `student` (FK), `class` (FK), `choice` (1 或 2), `test_passed`, `fee_amount`, `payment_status`, `created_at`, `offer_expires_at`, `status` |
 | **`Notification`** | `student` | 學生站內即時訊息通知 | `recipient` (FK -> User), `message`, `is_read`, `created_at` |
 | **`Announcement`** | `pages` | 系統首頁與最新消息公告 | `title`, `content`, `published_at`, `is_active`, `author` (FK) |
+
+---
+## 未來擴充與企業級架構演進 (Future Enhancements & Roadmap)
+
+隨著 **ERBeasy** 平台規模擴大，未來版本將朝向完整教務管理、自動化金流退款、高可用性（High Availability）及企業級資訊安全方向演進：
+
+### 1. 平台功能與教務模組擴充 (Feature & Academic Expansion)
+* **導師資料維護介面 (Teacher Maintenance Screen)**：將現有 `Class` 中的純文字導師欄位升級為獨立的 `Teacher` 資料表與管理介面，支援學校代表與管理員維護導師資歷、專長領域、授課時間表及避免時間衝突（Time Conflict Check）。
+* **動態入學測試題庫維護 (Maintain Test Question Pool)**：將現階段的模擬測試頁升級為完整的題庫管理系統（`Question` & `Option` 資料表），允許按不同基礎課程 (`Course`) 自訂題目、分數權重及及格分數線，並於學生作答後自動批改判定 `test_passed` 結果。
+* **完整付款閘道與自動退款機制 (Payment Gateway & Automated Refund)**：串接正式第三方金流 API（如 Stripe / 轉數快 FPS），支援線上即時結算及電子收據；當已繳費學生因班別取消 (`CANCELLED`)、在規定限期前退出或未獲分配學額時，自動觸發原路退款（Refund）流程並記錄交易流水號。
+* **職位空缺與就業配對專頁 (Job Opportunity Page)**：建立就業資訊板塊，讓合作企業與學校發佈相關行業職位空缺，為結業學員提供「培訓 ➔ 就業」一條龍對接。
+* **多語言介面支援 (Multi-Language Support / i18n)**：導入 Django 國際化框架（`django.utils.translation`），支援繁體中文、簡體中文及英文無縫切換，照顧不同背景及少數族裔學員需要。
+* **進階自動化排程任務 (Advanced Daily Scheduled Jobs)**：除現有的每日逾期檢查外，擴充自動報表生成、開課前自動提醒短訊／電郵、退款狀態對帳及定期數據歸檔任務。
+
+### 2. 高可用性與分散式基建架構 (High Availability & Infrastructure)
+* **多節點前／後端伺服器叢集 (Multi-Node Frontend & Backend Servers)**：採用水平擴展（Horizontal Scaling）部署多個無狀態（Stateless）Django 應用節點，應對高峰期大量學生同時搶報課程的併發流量。
+* **Nginx 反向代理與 DNS 負載均衡 (Nginx & DNS Server)**：透過 DNS 路由與 Nginx 作為反向代理（Reverse Proxy）及負載均衡器（Load Balancer），分發流量至各應用節點並高效處理靜態資源快取。
+* **跨站點容災部署 (Cross-Site Servers)**：於不同可用區（Availability Zones）或異地機房部署跨站點伺服器，確保單一機房發生故障時服務仍能無縫切換（Failover）。
+* **主從高可用資料庫架構 (Primary & Standby Database in Resilience Mode)**：PostgreSQL 採用高可用容災模式（Resilience Mode）部署，配置主資料庫（Primary）與即時熱備份從屬資料庫（Standby），支援自動故障轉移（Auto-Failover）與讀寫分離。
+
+### 3. 資訊安全與私隱保護強化 (Security & Data Protection)
+* **全站與內部通訊加密 (End-to-End HTTPS / TLS Encryption)**：強制全站採用 HTTPS 協定，並確保應用伺服器與資料庫伺服器之間的內部連線亦透過 SSL/TLS 加密傳輸，防止中間人攻擊與竊聽。
+* **資料庫欄位級別加密 (Field-Level Data Encryption)**：針對學生的敏感個人及財務私隱資料（如入息證明詳情、身份證件編號、出生日期等），在寫入資料庫前進行欄位級別加密（Field-Level Encryption），確保即使資料庫檔案外洩亦無法直接讀取明文。
+* **嚴格身份驗證與權限控管 (Authentication & RBAC Authorization)**：強化學生、學校代表及系統管理員的登入驗證機制（如導入多因素驗證 MFA 與更細緻的角色權限控制 RBAC），確保各級用戶僅能存取其授權範圍內的資源。
