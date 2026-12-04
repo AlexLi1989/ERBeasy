@@ -168,11 +168,11 @@ erbeasy/
 ```mermaid
 erDiagram
     SCHOOL ||--o{ USER : "has representatives"
-    SCHOOL ||--o{ CLASS : "offers"
-    COURSE ||--o{ CLASS : "defines"
+    SCHOOL ||--o{ COURSE_CLASS : "offers"
+    COURSE ||--o{ COURSE_CLASS : "defines"
     USER ||--o{ REGISTRATION : "submits"
-    CLASS ||--o{ REGISTRATION : "receives"
-    USER }o--o{ CLASS : "saves to wishlist"
+    COURSE_CLASS ||--o{ REGISTRATION : "receives"
+    USER }o--o{ COURSE_CLASS : "saves to wishlist"
     USER ||--o{ ANNOUNCEMENT : "publishes"
     USER ||--o{ NOTIFICATION : "receives"
 
@@ -208,7 +208,7 @@ erDiagram
         text description
     }
 
-    CLASS {
+    COURSE_CLASS {
         int id PK
         int course_id FK
         int school_id FK
@@ -253,6 +253,7 @@ erDiagram
         datetime created_at
     }
 ```
+
 
 ### 2. 班別生命週期狀態機圖 (Class Lifecycle State Diagram)
 
