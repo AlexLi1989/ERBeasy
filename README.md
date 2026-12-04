@@ -1,6 +1,6 @@
-# 跨校課程與志願報名管理系統 (Multi-School Course & Class Registration System)
+# ERBeasy — 跨校課程與志願報名管理系統
 
-這是一個基於 **Django**、**PostgreSQL** 與 **HTMX** 開發的跨校課程報名與智能學額分配平台。系統支援多間學校提交開班申請，讓學生按「第一、第二志願」報名，並結合 **Django Signals** 與 **Cron Job 定時排程**，實現全自動名額遴選、雙向錄取確認、提早成班判定及候補遞補機制。
+**ERBeasy** 是一個基於 **Django**、**PostgreSQL** 與 **HTMX** 開發的跨校課程報名與智能學額分配平台。系統支援訪客免預先註冊直接報名、入息審查自動計費、線上入學測試、條件式付款閘道及自動開戶發信；在後端則結合 **Django Signals**、**Admin 人工審批把關**與 **Cron Job 定時排程**，實現嚴謹的名額遴選、雙向錄取確認、提早成班判定及候補遞補機制。
 
 ---
 
@@ -9,43 +9,45 @@
 * **後端核心框架**：Python 3.x + Django 5.x
 * **模板與動態交互**：Django Template Engine (DTL) + HTML5 / CSS3 + **HTMX**（負責側邊欄局部載入、願望清單收藏與即時狀態切換，無重型前端框架）
 * **關聯式資料庫**：**PostgreSQL**
+* **金流整合 (Payment Gateway)**：第三方付款閘道（如 Stripe / 模擬金流介面，處理需繳費課程之線上付款）
 * **事件驅動與排程引擎**：
-  * **Django Signals**：即時處理達標遴選、提早開班判定及候補遞補連鎖反應
-  * **Linux Cron Job + Django Management Command**：每日 `00:00` 定時掃描逾期確認與截止班別
-* **郵件通知服務**：Django SMTP Email Backend（發送預留學額確認信與加盟查詢通知）
+  * **Django Signals**：即時處理達標狀態切換、錄取名單遴選、提早開班判定及候補遞補連鎖反應
+  * **Django Custom Admin Actions**：支援管理員批量批准達標班別發信，以及在拒絕／變更狀態時透過中間表單強制記錄原因日誌
+  * **Linux Cron Job + Django Management Command**：每日 `00:00` 定時掃描逾期確認、截止班別及已結課班別
+* **郵件通知服務**：Django SMTP Email Backend（發送自動開戶臨時密碼、報名確認信、預留學額通知及加盟查詢電郵）
 
 ---
 
 ## 專案目錄結構 (Folder Structure)
 
 ```text
-course_registration_system/
+erbeasy/
 ├── config/                         # Django 專案核心設定 (startproject)
 │   ├── __init__.py
-│   ├── settings.py                 # PostgreSQL、SMTP 及註冊所有 Apps
+│   ├── settings.py                 # PostgreSQL、SMTP、Payment Gateway 及註冊所有 Apps
 │   ├── urls.py                     # 總路由分發 (include 各 App 的 urls.py)
 │   └── wsgi.py / asgi.py
 │
 ├── accounts/                       # App 1: 帳號認證與共用設定 (startapp accounts)
 │   ├── migrations/
 │   ├── admin.py                    # 註冊自訂 User 模型
-│   ├── forms.py                    # 登入、註冊、修改個人資料與密碼表單
-│   ├── models.py                   # 自訂 User 模型 (含角色區分與 saved_classes 收藏關聯)
+│   ├── forms.py                    # 登入、註冊、修改個人資料、入息級別與重設密碼表單
+│   ├── models.py                   # 自訂 User 模型 (含角色、入息級別、強制改密標記與 saved_classes)
 │   ├── urls.py                     # 登入、登出、註冊、Profile Settings 路由
-│   └── views.py                    # 帳號認證與個人資料設定視圖
+│   └── views.py                    # 帳號認證、首次登入強制改密及個人資料設定視圖
 │
-├── student/                        # App 2: 學生端功能與招生引擎 (startapp student)
+├── student/                        # App 2: 學生端報名漏斗與招生引擎 (startapp student)
 │   ├── management/
 │   │   └── commands/
-│   │       └── check_expirations.py # 每日 00:00 Cron Job 執行的逾期檢查指令
+│   │       └── check_expirations.py # 每日 00:00 Cron Job 執行的逾期與結課檢查指令
 │   ├── migrations/
 │   ├── admin.py                    # 註冊 Registration, Notification
 │   ├── apps.py                     # 註冊 Signals (ready 方法)
-│   ├── forms.py                    # 第一、第二志願報名表單
-│   ├── models.py                   # Registration (報名紀錄), Notification (站內通知) 模型
-│   ├── signals.py                  # 達標遴選、提早開班、一退一補連鎖反應與通知邏輯
-│   ├── urls.py                     # 學生 Dashboard、報名、退出、Accept/Decline 確認、收藏路由
-│   └── views.py                    # 學生主控台、HTMX 局部切換、歷史紀錄與通知中心視圖
+│   ├── forms.py                    # 訪客/會員個人資料與入息申報表
+│   ├── models.py                   # Registration (報名、測試與付款紀錄), Notification (站內通知)
+│   ├── signals.py                  # 達標轉待批、Admin 核准後發信、提早開班、一退一補連鎖反應邏輯
+│   ├── urls.py                     # 多步驟報名表單、模擬測試、付款回調、Dashboard、Accept/Decline 路由
+│   └── views.py                    # 報名漏斗視圖、自動開戶邏輯、學生主控台及 HTMX 局部切換視圖
 │
 ├── school/                         # App 3: 學校資料與校方管理 (startapp school)
 │   ├── migrations/
@@ -53,12 +55,12 @@ course_registration_system/
 │   ├── forms.py                    # 學校代表提交／修改開班申請表單
 │   ├── models.py                   # School 模型
 │   ├── urls.py                     # 學校總覽/詳情頁、校方 Dashboard、開班管理與名單路由
-│   └── views.py                    # 公開學校介紹、校方開班管理與數據概覽視圖
+│   └── views.py                    # 公開學校介紹、校方開班管理（含查看 Admin 拒絕/變更原因）視圖
 │
 ├── courses/                        # App 4: 課程大綱與開辦班別 (startapp courses)
 │   ├── migrations/
-│   ├── admin.py                    # 註冊 Course, Class (Django Admin 審批開班)
-│   ├── models.py                   # Course, Class 模型
+│   ├── admin.py                    # 註冊 Course, Class (含批量批准發信及填寫拒絕/變更原因之 Admin Actions)
+│   ├── models.py                   # Course (含標準學費), Class (含 8 階段狀態與 admin_remarks 原因日誌)
 │   ├── urls.py                     # 課程與班別總覽、課程詳情頁路由
 │   └── views.py                    # 公開課程目錄、多條件篩選與跨校班別比較視圖
 │
@@ -72,15 +74,16 @@ course_registration_system/
 │
 ├── templates/                      # 全站共用與分層模板目錄 (DTL + HTMX)
 │   ├── base.html                   # 全站母版 (導覽列、頁尾、引入 HTMX)
-│   ├── accounts/                   # 登入、註冊、個人資料設定
-│   ├── student/                    # 學生 Dashboard、歷史紀錄、收藏清單
+│   ├── admin/                      # 自訂 Admin Action 中間確認表單模板 (輸入拒絕/變更原因)
+│   ├── accounts/                   # 登入、註冊、首次改密、個人資料設定
+│   ├── student/                    # 報名表單、模擬入學測試頁、成功提示 Modal、學生 Dashboard、歷史紀錄
 │   ├── school/                     # 學校總覽與詳情頁、學校代表 Dashboard、開班表單
 │   ├── courses/                    # 課程總覽與課程詳情頁
 │   ├── pages/                      # 首頁、最新消息、FAQ 指南、聯絡我們
-│   └── partials/                   # HTMX 局部更新片段 (側邊欄內容、報名表、通知列表、收藏按鈕)
+│   └── partials/                   # HTMX 局部更新片段 (側邊欄內容、通知列表、收藏按鈕)
 │
 ├── static/                         # 靜態資源 (原生 CSS, 圖片)
-├── .env.example                    # 環境變數範本 (PostgreSQL, Secret Key, SMTP)
+├── .env.example                    # 環境變數範本 (PostgreSQL, Secret Key, SMTP, Payment Keys)
 ├── manage.py
 ├── requirements.txt                # Python 依賴套件清單 (含 psycopg[binary])
 └── README.md
@@ -92,220 +95,123 @@ course_registration_system/
 
 ### 1. 公開資訊與行銷區（所有訪客）
 * **首頁與最新消息頁 (Index & News)**：展示最新招生通告、重要日期及精選課程入口。
-* **課程與班別總覽頁 (Course & Class Catalog)**：瀏覽所有基礎課程及各校開辦的班別，支援按學科領域與修讀模式（全日制 / 半日制）篩選。
-* **課程詳情頁 (Course Detail)**：查看單一課程大綱、修讀時數，並跨校比較所有開辦該課程的班別時間與地點。
+* **課程與班別總覽頁 (Course & Class Catalog)**：瀏覽所有基礎課程及各校開辦的班別，支援按學科領域與修讀模式（全日制 / 半日制）篩選，並可直接點擊「立即報名 (Apply)」。
+* **課程詳情頁 (Course Detail)**：查看單一課程大綱、標準學費、修讀時數，並跨校比較所有開辦該課程的班別時間與地點。
 * **合作學校總覽與詳情頁 (Schools Directory & Detail)**：瀏覽所有合作學校名單，並進入單一學校頁面查看其背景、聯絡方式及旗下招生班別。
-* **報名指南與常見問題 (How It Works & FAQ)**：視覺化說明雙志願排隊規則、候補遞補機制與退選限制。
-* **聯絡我們與學校加盟 (Contact & Partner With Us)**：提供一般查詢及新學校申請加入平台的聯絡表單（提交後直接觸發系統電郵通知管理員）。
+* **報名指南與常見問題 (How It Works & FAQ)**：視覺化說明入息減免規則、入學測試、雙志願排隊及候補遞補機制。
+* **聯絡我們與學校加盟 (Contact & Partner With Us)**：提供一般查詢及新學校申請加入 ERBeasy 的聯絡表單（提交後直接觸發系統電郵通知管理員）。
 
 ### 2. 用戶工作區（透過 HTMX 側邊欄與局部元件流暢切換）
 * **學生 (Student)**：
-  * **志願報名表**：挑選 **第一志願 (1st Choice)** 與 **第二志願 (2nd Choice)** 提交申請（支援直接從收藏清單帶入）。
-  * **個人主控台 (Dashboard)**：即時追蹤排隊狀態、在 `PENDING` 階段主動退出，或於限期 (`offer_expires_at`) 內 **接受 (Accept)** / **拒絕 (Decline)** 預留學額。
+  * **多步驟報名漏斗 (Apply Funnel)**：支援未登入訪客與已登入會員直接點擊報名，依序完成「個人資料與入息申報 ➔ 線上入學測試（模擬頁） ➔ 條件式付款 ➔ 成功提示視窗」。
+  * **個人主控台 (Dashboard)**：
+    * **進行中志願追蹤**：顯示第 1、第 2 志願的個人狀態（`PENDING` 排隊中 / `OFFERED` 待確認）以及**所選班別的即時開班進度**；支援在 `PENDING` 階段主動退出，或於限期 (`offer_expires_at`) 內 **接受 (Accept)** / **拒絕 (Decline)**。
+    * **已正式入讀課程 (Current Enrolled Courses)**：展示所有已確認入讀 (`ACCEPTED`) 的課程詳情、開課日期、地點及班別最新狀態。
   * **我的收藏 / 願望清單 (Saved Classes / Wishlist)**：透過 HTMX 一鍵收藏感興趣的班別，方便日後報名比較。
   * **站內通知中心 (In-App Notifications)**：即時接收預留學額、候補遞補成功及開班確認通知。
-  * **歷史報名紀錄 (History)**：查閱過往已完成、已取消、曾退出或被拒絕的申請紀錄。
-  * **個人資料設定 (Profile Settings)**：更新個人基本資料及修改登入密碼。
+  * **歷史報名紀錄 (History)**：查閱過往已修畢、已取消、曾退出或被拒絕的申請紀錄。
+  * **個人資料設定 (Profile Settings)**：更新個人基本資料、入息級別及修改登入密碼。
 * **學校代表 (School Representative)**：
   * **開班數據概覽 (Analytics Summary)**：查看該校總開班數、總確認收生人數及平均滿座率。
-  * **開班申請與管理 (Class Management)**：基於現有 `Course` 提交開班申請；在管理員審批前 (`PENDING_APPROVAL`) 可修改班別細節或撤回申請，並可查看各班確認學生名單。
+  * **開班申請與管理 (Class Management)**：基於現有 `Course` 提交開班申請；在管理員審批前 (`PENDING_APPROVAL`) 可修改班別細節或撤回申請；若申請被拒或狀態被管理員變更，可於列表查看 `admin_remarks` 原因說明。
   * **個人資料設定 (Profile Settings)**：管理代表帳號資料與密碼。
 * **系統管理員 (Django Admin)**：
-  * 管理基礎課程 (`Course`)、學校 (`School`)、發佈最新消息 (`Announcement`) 及審批開班申請 (`Class`)。
+  * 管理基礎課程 (`Course`)、學校 (`School`)、發佈最新消息 (`Announcement`)。
+  * **雙重人工審批把關與日誌紀錄**：透過篩選器與 Custom Admin Actions 批量審批新開班申請、批准已達標班別 (`READY_FOR_CONFIRMATION`) 開始發送確認電郵；當拒絕開班或手動變更班別狀態時，必須於中間表單填寫原因 (`admin_remarks`) 並同步寫入系統操作日誌。
 
 ---
 
 ## 核心業務邏輯與自動化架構
 
-### 1. 志願報名與防呆限制
-* **雙志願獨立紀錄**：學生提交申請時，`Registration` 資料表會產生 2 筆獨立紀錄（分別標記 `choice = 1` 與 `choice = 2`）。
-* **雙志願鎖定與重置 (Application Lock & Reset)**：若學生僅退出其中一個志願，系統不會開放重新報名；必須**兩個志願皆已退出（或全數結束）**時，Dashboard 才會重新顯示初始報名表。
+### 1. 智慧報名漏斗與自動開戶流程 (Registration Funnel & Auto-Onboarding)
+1. **個人資料與入息申報**：無論是否已登入，用戶點擊班別「Apply」後需填寫個人資料（含電郵）、挑選第一／第二志願，並申報入息水平 (`income_level`)。系統依入息級別與課程標準學費 (`base_fee`) 自動計算應繳費用 (`fee_amount`)。
+2. **線上入學測試 (Interview Test — 現階段採用模擬靜態頁面)**：
+   * 提交資料後進入線上測試頁面；若未通過測試 (`test_passed = False`) 則終止報名，通過者方可進入下一階段。
+   * *架構擴充說明*：現階段（MVP）因尚未導入正式題庫資料，測試頁面採用靜態模擬頁（Dummy Static Page）供流程驗證；資料庫已透過 `Registration.test_passed` 布林欄位解耦介面，日後只需新增題庫資料表並替換視圖批改邏輯即可無痛升級，無需更動核心招生引擎。
+3. **條件式付款閘道 (Conditional Payment Gateway)**：若計算後學費大於 0 (`fee_amount > 0`)，系統導向至付款閘道完成繳費；若獲全額豁免 (`fee_amount == 0`) 則直接跳過付款步驟。
+4. **成功提示與自動開戶發信**：
+   * 畫面上彈出「報名成功」通知視窗 (Modal / Page)，並正式產生兩筆狀態為 `PENDING` 的 `Registration` 排隊紀錄。
+   * **自動帳號核對**：未註冊訪客自動建立 `STUDENT` 帳號並寄發含**臨時密碼**（`must_change_password = True`）之確認信；已註冊會員則直接綁定現有帳號並寄發標準確認信。
+
+### 2. 志願排隊防呆與互斥限制
+* **雙志願鎖定與重置 (Application Lock & Reset)**：若學生僅退出其中一個志願，系統不會開放重新報名；必須**兩個志願皆已退出（或全數結束）**時，方允許重新提交新的報名申請。
 * **歷史退選／拒絕限制 (Re-registration Restriction)**：任何曾對特定班別執行過主動退出 (`DROPPED`) 或拒絕確認 (`DECLINED`) 的學生，系統將永久限制其再次報名該同一班別。
 * **互斥錄取連動**：當學生正式接受（`ACCEPTED`）其中一個志願後，系統會自動取消其另一個志願，並即時釋出該名額予其他候補者。
 
-### 2. 自動化招生引擎（Django Signals ＋ Cron Job 雙軌協作）
-* **即時事件驅動 (`Django Signals`)**：
-  1. **達標觸發遴選 (`PENDING >= min_students`)**：班別狀態轉為 `AWAITING_CONFIRMATION`，嚴格按 **`choice`（第 1 志願優先）➔ `created_at`（報名時間先後）** 排序，挑選最多 `class_size` 名學生設為 `OFFERED`、設定 `offer_expires_at`，並同步發送確認電郵與站內通知 (`Notification`)。
-  2. **提早確認開班 (Early Open)**：一旦確認接受 (`ACCEPTED`) 人數達到 `min_students`，系統立即將 `Class` 狀態更新為正式開班 (**`OPEN`**)。
-  3. **持續候補遞補 (Continuous Chain Reaction)**：即使班別已轉為 `OPEN`，只要有任何學生拒絕 (`DECLINED`)、被連動取消 (`DROPPED`) 或超時失效，系統仍會自動遞補下一位 `PENDING` 學生為 `OFFERED` 並寄出通知。
-  4. **終止條件**：當 `ACCEPTED == class_size`（名額全滿）或再無任何 `PENDING` 候補學生時，停止發送新 Offer。
-* **每日定時排程 (`Cron Job` 每日 00:00 執行)**：
-  * 透過自訂管理指令 `python manage.py check_expirations` 每日凌晨準時掃描：
-    1. **逾期確認處理**：將所有超過 `offer_expires_at` 仍未回覆的 `OFFERED` 紀錄標記為 `DECLINED`（自動觸發上述 Signal 遞補下一位候補者）。
-    2. **逾期班別結算**：將所有已過 `expiry_date` 且確認人數仍不足 `min_students` 的班別標記為 `CANCELLED`。
+### 3. 班別生命週期狀態 (`Class.status` 8 大階段)
+1. `PENDING_APPROVAL`：**待管理員審批開班**（校方剛提交，尚未公開招生）
+2. `RECRUITING`：**招生中（等待達到最低人數）**（已獲批公開報名，尚未達 `min_students`）
+3. `READY_FOR_CONFIRMATION`：**人數已達標（待 ERB 管理員批准發信）**（報名人數已達 `min_students`，等待管理員在 Admin 後台核准）
+4. `SENDING_CONFIRMATIONS`：**發送確認通知中**（已獲管理員核准，系統正按志願與時間順序發送 `OFFERED` 確認信）
+5. `OPEN_AVAILABLE`：**已確定開班（仍有剩餘學額）**（確認人數已達 `min_students` 確定成班，但未滿 `class_size`，持續招收與遞補中）
+6. `OPEN_FULL`：**已確定開班（名額已滿）**（確認人數已達 `class_size` 上限，停止招收與遞補）
+7. `CANCELLED`：**已取消／未能成班**（管理員拒絕並填寫原因，或過期且候補耗盡後仍未達 `min_students`）
+8. `COMPLETED`：**已結課**（課程已過 `end_date` 圓滿結束）
+
+### 4. 自動化招生引擎（Django Signals ＋ Admin 人工核准 ＋ Cron Job 協作）
+1. **達標自動轉待批 (`PENDING >= min_students`)**：當某班別的有效報名人數達到 `min_students` 時，Django Signal 自動將狀態由 `RECRUITING` 更新為 **`READY_FOR_CONFIRMATION`**（**暫不寄信**，等待管理員核實）。
+2. **Admin 核准與日誌把關**：
+   * ERB 管理員於後台篩選 `READY_FOR_CONFIRMATION` 班別，勾選並執行 Custom Admin Action **「批准發送錄取確認信」**，將狀態更新為 **`SENDING_CONFIRMATIONS`**。
+   * 若管理員拒絕開班或手動變更狀態，則透過中間表單填寫原因並儲存至 `admin_remarks` 與系統日誌。
+3. **Signal 啟動遴選與「一退一補」連鎖反應**：
+   * 狀態一轉為 `SENDING_CONFIRMATIONS`，Signal 立即按 **`choice`（第 1 志願優先）➔ `created_at`（報名時間先後）** 排序，挑選最多 `class_size` 名學生設為 `OFFERED`、設定 `offer_expires_at`，並發送確認電郵與站內通知。
+   * **提早確認開班 (Early Open)**：一旦 `ACCEPTED` 人數達到 `min_students`，系統立即將狀態更新為 **`OPEN_AVAILABLE`**。
+   * **持續候補遞補**：即使已轉為 `OPEN_AVAILABLE`，只要有學生 `DECLINED`、`DROPPED` 或超時失效，系統仍自動遞補下一位 `PENDING` 學生，直至 `ACCEPTED == class_size`（轉為 **`OPEN_FULL`**）或候補名單耗盡。
+4. **每日定時排程 (`Cron Job` 每日 00:00 執行)**：
+   * 執行 `python manage.py check_expirations`：處理超時未回覆的 `OFFERED`（轉為 `DECLINED` 觸發遞補）、過期未達標的班別（轉為 `CANCELLED`）及已過 `end_date` 的開班（轉為 `COMPLETED`）。
 
 ---
+## 資料庫設計 (Database Schema & ERD)
 
-## 系統設計與資料模型 (System Design & Data Model)
-
-本節整合主要使用者目標、雙志願招生流程，以及支援跨校開班與自動遴選的資料模型。圖中實體名稱對應 Django 模型；欄位及限制是建議的實作基準，應與實際 `models.py` 保持一致。
-
-### 使用案例圖 (Use Case Diagram)
-
-```mermaid
-flowchart LR
-    Visitor[訪客]
-    Student[學生]
-    Rep[學校代表]
-    Admin[系統管理員]
-    Scheduler[每日排程]
-    Mail[SMTP 郵件服務]
-
-    subgraph Platform[跨校課程與志願報名管理系統]
-        UC1([瀏覽課程與班別])
-        UC2([瀏覽學校與公告])
-        UC3([註冊／登入與管理個人資料])
-        UC4([收藏班別])
-        UC5([提交第一、第二志願])
-        UC6([查詢報名狀態與通知])
-        UC7([接受／拒絕 Offer 或退出候補])
-        UC8([管理學校資料與代表帳號])
-        UC9([提交／修改／撤回開班申請])
-        UC10([查看開班數據與確認名單])
-        UC11([管理課程、公告及審批班別])
-        UC12([逾期 Offer 與班別結算])
-        UC13([遴選、候補遞補及開班判定])
-        UC14([發送電郵與站內通知])
-    end
-
-    Visitor --> UC1
-    Visitor --> UC2
-    Visitor --> UC3
-    Student --> UC3
-    Student --> UC4
-    Student --> UC5
-    Student --> UC6
-    Student --> UC7
-    Rep --> UC3
-    Rep --> UC9
-    Rep --> UC10
-    Admin --> UC8
-    Admin --> UC11
-    Scheduler --> UC12
-    UC5 --> UC13
-    UC7 --> UC13
-    UC12 --> UC13
-    UC13 --> UC14
-    UC14 --> Mail
-    UC14 --> Student
-```
-
-### 志願報名與錄取序列圖 (Registration & Offer Sequence)
-
-以下展示學生同時提交兩個志願後，系統按第一志願優先、再按報名時間遴選，並在接受或拒絕後自動處理另一志願及候補名額的主要流程。排程逾期處理亦納入其中。
-
-```mermaid
-sequenceDiagram
-    actor Student as 學生
-    participant UI as Django/HTMX 頁面
-    participant View as Registration View
-    participant DB as PostgreSQL
-    participant Signal as Django Signal 招生引擎
-    participant Mail as SMTP 郵件服務
-    participant Cron as 每日 Cron Command
-
-    Student->>UI: 選擇第一、第二志願並提交
-    UI->>View: POST 報名資料
-    View->>DB: 驗證鎖定、重複班別及退選限制
-    alt 資料有效
-        View->>DB: 建立兩筆 Registration (choice=1,2)
-        DB-->>Signal: 報名新增事件
-        Signal->>DB: 檢查班別門檻並依 choice、created_at 排序
-        opt 班別達到遴選門檻且仍有名額
-            Signal->>DB: 將合資格候補者設為 OFFERED 並設定到期時間
-            Signal->>DB: 建立站內 Notification
-            Signal->>Mail: 發送預留學額確認信
-            Mail-->>Student: Offer 通知
-        end
-        View-->>UI: 顯示報名及候補狀態
-        UI-->>Student: 更新 Dashboard
-    else 資料無效
-        View-->>UI: 回傳欄位錯誤或限制原因
-        UI-->>Student: 顯示錯誤
-    end
-
-    opt 學生在期限內接受 Offer
-        Student->>UI: 接受 Offer
-        UI->>View: POST Accept
-        View->>DB: Registration.status = ACCEPTED
-        View->>DB: 取消另一志願 (DROPPED)
-        DB-->>Signal: 狀態變更事件
-        Signal->>DB: 更新成班狀態；釋出的席位可遞補
-        Signal->>DB: 建立通知
-        Signal->>Mail: 發送結果通知（如適用）
-    end
-
-    opt 學生拒絕或 Offer 逾期
-        Student->>UI: 拒絕 Offer
-        UI->>View: POST Decline
-        View->>DB: Registration.status = DECLINED
-    end
-    Cron->>DB: 每日掃描已逾期 OFFERED 與截止班別
-    Cron->>DB: 將逾期 OFFERED 更新為 DECLINED
-    DB-->>Signal: 狀態變更事件
-    Signal->>DB: 遞補下一位 PENDING 候補者
-    Signal->>DB: 建立 Notification 並設定新 Offer 到期時間
-    Signal->>Mail: 發送遞補確認信
-    Mail-->>Student: 新 Offer 通知
-```
-
-### 資料庫 Schema
-
-| 實體 / Django 模型 | 主要欄位 | 關聯與建議限制 |
-| :--- | :--- | :--- |
-| `User` (`accounts`) | `id`, `email`, `password`, `first_name`, `last_name`, `birthday`, `role`, `school_id` | `email` 唯一；繼承 `AbstractUser`；`school_id` 對學生可為空，學校代表關聯所屬學校；`saved_classes` 與 `Class` 多對多。 |
-| `School` (`school`) | `id`, `name`, `address`, `contact_email`, `contact_phone` | `name` 唯一；一校可有多位代表及多個班別。 |
-| `Course` (`courses`) | `id`, `title`, `field_of_subject`, `study_mode`, `effective_date`, `attending_hours`, `description` | `study_mode` 使用受控選項（如 `FULL_TIME` / `HALF_TIME`）；一課程可開設多班。 |
-| `Class` (`courses`) | `id`, `course_id`, `school_id`, `teacher`, `min_students`, `class_size`, `start_date`, `end_date`, `expiry_date`, `venue`, `status` | FK 至 `Course`、`School`；`class_size > 0`、`min_students <= class_size`；`status` 使用受控狀態。 |
-| `Registration` (`student`) | `id`, `student_id`, `class_id`, `choice`, `created_at`, `offer_expires_at`, `status` | FK 至 `User`、`Class`；`choice` 僅允許 1 或 2；建議索引 `(class_id, status, choice, created_at)`，另以交易／鎖定避免超額 Offer。每一志願各自一筆紀錄。 |
-| `Notification` (`student`) | `id`, `recipient_id`, `message`, `is_read`, `created_at` | FK 至 `User`；一位使用者可有多則通知。 |
-| `Announcement` (`pages`) | `id`, `title`, `content`, `published_at`, `is_active`, `author_id` | `author_id` FK 至發布公告的 `User`；可為空值以支援系統產生公告（如採此設計）。 |
-| `SavedClass`（建議明確 through 模型） | `id`, `user_id`, `class_id`, `created_at` | 若收藏需記錄時間或防止重複，使用 through 模型並對 `(user_id, class_id)` 設唯一限制；否則可直接使用 Django ManyToManyField 自動中介表。 |
-
-#### 實體關聯圖 (Entity Relationship Diagram)
+### 實體關聯圖 (Entity Relationship Diagram)
 
 ```mermaid
 erDiagram
     SCHOOL ||--o{ USER : "has representatives"
-    SCHOOL ||--o{ COURSE_CLASS : "offers"
-    COURSE ||--o{ COURSE_CLASS : "defines"
+    SCHOOL ||--o{ CLASS : "offers"
+    COURSE ||--o{ CLASS : "defines"
     USER ||--o{ REGISTRATION : "submits"
-    COURSE_CLASS ||--o{ REGISTRATION : "receives"
-    USER ||--o{ SAVED_CLASS : "saves"
-    COURSE_CLASS ||--o{ SAVED_CLASS : "is saved"
+    CLASS ||--o{ REGISTRATION : "receives"
+    USER }o--o{ CLASS : "saves to wishlist"
+    USER ||--o{ ANNOUNCEMENT : "publishes"
     USER ||--o{ NOTIFICATION : "receives"
-    USER o|--o{ ANNOUNCEMENT : "authors"
 
     SCHOOL {
-        bigint id PK
+        int id PK
         string name UK
         string address
         string contact_email
         string contact_phone
     }
+
     USER {
-        bigint id PK
-        string email UK
-        string password
+        int id PK
         string first_name
         string last_name
+        string email UK
+        string password
         date birthday
-        string role
-        bigint school_id FK
+        string role "ADMIN / SCHOOL_REP / STUDENT"
+        string income_level "LOW / MIDDLE / HIGH"
+        boolean must_change_password
+        int school_id FK "Nullable, for School Rep"
     }
+
     COURSE {
-        bigint id PK
+        int id PK
         string title
         string field_of_subject
-        string study_mode
+        string study_mode "FULL_TIME / HALF_TIME"
+        decimal base_fee
         date effective_date
         decimal attending_hours
         text description
     }
-    COURSE_CLASS {
-        bigint id PK
-        bigint course_id FK
-        bigint school_id FK
+
+    CLASS {
+        int id PK
+        int course_id FK
+        int school_id FK
         string teacher
         int min_students
         int class_size
@@ -313,38 +219,49 @@ erDiagram
         date end_date
         date expiry_date
         string venue
-        string status
+        string status "8 stages (see docs)"
+        text admin_remarks "Nullable, reason log"
     }
+
     REGISTRATION {
-        bigint id PK
-        bigint student_id FK
-        bigint class_id FK
-        smallint choice
+        int id PK
+        int student_id FK
+        int class_id FK
+        int choice "1 (1st Choice) or 2 (2nd Choice)"
+        boolean test_passed
+        decimal fee_amount
+        string payment_status "NOT_REQUIRED / UNPAID / PAID"
         datetime created_at
-        datetime offer_expires_at
-        string status
+        datetime offer_expires_at "Nullable"
+        string status "PENDING / OFFERED / ACCEPTED / DECLINED / DROPPED / UNSUCCESSFUL"
     }
-    SAVED_CLASS {
-        bigint id PK
-        bigint user_id FK
-        bigint class_id FK
-        datetime created_at
-    }
-    NOTIFICATION {
-        bigint id PK
-        bigint recipient_id FK
-        text message
-        boolean is_read
-        datetime created_at
-    }
+
     ANNOUNCEMENT {
-        bigint id PK
+        int id PK
         string title
         text content
         datetime published_at
         boolean is_active
-        bigint author_id FK
+        int author_id FK
+    }
+
+    NOTIFICATION {
+        int id PK
+        int recipient_id FK
+        string message
+        boolean is_read
+        datetime created_at
     }
 ```
 
-> **實作一致性提醒：** 每次提交雙志願表單時，伺服器端先驗證第一志願與第二志願的班別不同，再查詢該學生的報名歷史，依既定退選／拒絕限制檢查兩個所選班別是否曾被申請；若任一檢查不通過，拒絕整次提交且不建立任何 `Registration` 紀錄。通過後，每個志願各建立一筆紀錄（`choice=1`、`choice=2`），以保留兩個志願各自的狀態與報名時間。避免以 `(student_id, class_id)` 的全域唯一限制取代歷史規則，否則可能妨礙歷史紀錄與其餘允許的報名流程。收藏關聯若使用 Django 自動 M2M 中介表，ERD 中的 `SAVED_CLASS` 代表該中介表，而非必須新增獨立模型。
+### 資料表詳細說明
+
+| 資料表名稱 | 所屬 App | 說明 | 關鍵欄位與限制 |
+| :--- | :--- | :--- | :--- |
+| **`User`** | `accounts` | 繼承自 `AbstractUser` 的系統用戶 | `first_name`, `last_name`, `email` (唯一登入帳號), `birthday`, `role`, `income_level`, `must_change_password`, `school` (FK), `saved_classes` (M2M -> Class) |
+| **`School`** | `school` | 合作學校／教育機構資料 | `name` (唯一), `address`, `contact_email`, `contact_phone` |
+| **`Course`** | `courses` | 系統基礎課程大綱 | `id`, `title`, `field_of_subject`, `study_mode` (全日/半日制), `base_fee` (標準學費), `effective_date`, `attending_hours`, `description` |
+| **`Class`** | `courses` | 學校基於課程提交的實際班別 | `course` (FK), `school` (FK), `teacher`, `min_students`, `class_size`, `start_date`, `end_date`, `expiry_date`, `venue`, `status` (8 階段狀態), `admin_remarks` (審批/變更原因) |
+| **`Registration`** | `student` | 學生的志願報名、測試、付款與錄取紀錄 | `student` (FK), `class` (FK), `choice` (1 或 2), `test_passed`, `fee_amount`, `payment_status`, `created_at`, `offer_expires_at`, `status` |
+| **`Notification`** | `student` | 學生站內即時訊息通知 | `recipient` (FK -> User), `message`, `is_read`, `created_at` |
+| **`Announcement`** | `pages` | 系統首頁與最新消息公告 | `title`, `content`, `published_at`, `is_active`, `author` (FK) |
