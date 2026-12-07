@@ -1,4 +1,12 @@
 {
-  "cSpell.words": ["Beasy", "erbeasy", "fcrxfiklmdhficls", "HKCT"],
-  "postman.settings.dotenv-detection-notification-visibility": false
+  "cSpell.words": [
+    "Beasy",
+    "erbeasy",
+    "fcrxfiklmdhficls",
+    "HKCT",
+    "topbar",
+    "WAITLISTED"
+  ],
+  "postman.settings.dotenv-detection-notification-visibility": false,
+  "python-envs.defaultEnvManager": "ms-python.python:pipenv"
 }

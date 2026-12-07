@@ -1,3 +1,118 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 
-# Create your models here.
+
+# course model
+class Course(models.Model):
+    class StudyMode(models.TextChoices):
+        FULL_TIME = "FULL_TIME", "Full Time"
+        HALF_TIME = "HALF_TIME", "Half Time"
+
+    course_code = models.CharField(max_length=10, unique=True)
+    course_name = models.CharField(max_length=200)
+    course_description = models.TextField()
+    no_of_hours = models.DecimalField(max_digits=5, decimal_places=1)
+    course_type = models.CharField(max_length=100)
+    study_mode = models.CharField(
+        max_length=20,
+        choices=StudyMode.choices,
+        default=StudyMode.FULL_TIME,
+    )
+    base_fee = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=0.00,
+    )
+    course_effective_date = models.DateField()
+    course_expiry_date = models.DateField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.course_code} - {self.course_name}"
+
+
+# class model
+class CourseClass(models.Model):
+    class ClassStatus(models.TextChoices):
+        PENDING_APPROVAL = "PENDING_APPROVAL", "Pending Approval"
+        RECRUITING = "RECRUITING", "Recruiting"
+        READY_FOR_CONFIRMATION = "READY_FOR_CONFIRMATION", "Ready for Confirmation"
+        SENDING_CONFIRMATIONS = "SENDING_CONFIRMATIONS", "Sending Confirmations"
+        OPEN_AVAILABLE = "OPEN_AVAILABLE", "Open (Available)"
+        OPEN_FULL = "OPEN_FULL", "Open (Full)"
+        CANCELLED = "CANCELLED", "Cancelled"
+        COMPLETED = "COMPLETED", "Completed"
+
+    class_code = models.CharField(
+        max_length=12,
+        unique=True,
+        null=True,
+        blank=True,
+    )
+    class_name = models.CharField(max_length=200)
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.PROTECT,
+        related_name="classes",
+    )
+    school = models.ForeignKey(
+        "school.School",
+        on_delete=models.PROTECT,
+        related_name="classes",
+    )
+    teacher = models.CharField(max_length=100)
+    min_students = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    class_size = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    class_start_date = models.DateField()
+    class_end_date = models.DateField()
+    reg_expiry_date = models.DateField()
+    venue = models.CharField(max_length=255)
+    class_status = models.CharField(
+        max_length=30,
+        choices=ClassStatus.choices,
+        default=ClassStatus.PENDING_APPROVAL,
+    )
+    admin_remarks = models.TextField(null=True, blank=True)
+
+    def clean(self):
+        super().clean()
+        errors = {}
+
+        if (
+            self.class_size is not None
+            and self.min_students is not None
+            and self.class_size < self.min_students
+        ):
+            errors["class_size"] = (
+                "Class size must be greater than or equal to minimum students."
+            )
+
+        if (
+            self.class_end_date is not None
+            and self.class_start_date is not None
+            and self.class_end_date < self.class_start_date
+        ):
+            errors["class_end_date"] = (
+                "Class end date must be on or after class start date."
+            )
+
+        if (
+            self.reg_expiry_date is not None
+            and self.class_start_date is not None
+            and self.reg_expiry_date > self.class_start_date
+        ):
+            errors["reg_expiry_date"] = (
+                "Registration expiry date must be on or before class start date."
+            )
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if self.class_code:
+            self.class_code = self.class_code.upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        code = self.class_code or "PENDING"
+        return f"{code} - {self.class_name}"
