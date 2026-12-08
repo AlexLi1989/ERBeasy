@@ -533,9 +533,9 @@ flowchart TD
 ### 1. 公開瀏覽與資訊區 (Public Pages)
 * **ERB 課程主頁 (ERB Courses Main Page / Index)**：平台首頁入口，展示重點招生消息、熱門課程推介、快速搜尋欄及報名流程導覽。
 * **最新消息頁 (News & Announcements Page)**：列出所有由 ERB Admin 發佈的官方公告、報名期通知及系統重要事項。
-* **搜尋結果頁 (Search Result Page)**：根據用戶在搜尋欄輸入的關鍵字（課程名稱、導師、學校或學科領域），即時列出匹配的課程與招生班別，支援點擊直達班別詳情。
-* **ERB 課程總覽頁 (ERB Courses Page)**：完整課程目錄，支援按學科領域（`course_type`）與修讀模式（全日制 / 半日制）篩選基礎課程。
-* **課程資訊詳情頁 (Course Information Page)**：展示單一基礎課程的詳細大綱、修讀時數、標準學費（`base_fee`）及有效日期，並在下方列出全港所有開辦該課程的班別清單供跨校比較。
+* **搜尋結果頁 (Search Result Page)**：根據用戶在搜尋欄輸入的關鍵字（課程名稱、導師、學校或課程範疇），即時列出匹配的課程與招生班別，支援點擊直達班別詳情。
+* **ERB 課程總覽頁 (ERB Courses Page)**：完整課程目錄，支援按課程範疇與類型（`category` / `course_type`）及修讀模式（全日制 / 半日制）篩選基礎課程。
+* **課程資訊詳情頁 (Course Information Page)**：展示單一基礎課程的詳細大綱、修讀時數、全額學費（`course_fee`）與資助學費（`course_subsidize_fee`）及有效日期，並在下方列出全港所有開辦該課程的班別清單供跨校比較。
 * **班別詳情頁 (Class Detail Page)**：顯示特定開辦班別的具體資訊，包括 12 碼班別編號（`class_code`）、開辦學校、授課導師、上課地點、開結課日期、目前開班狀態及「收藏／立即報名」入口。
 * **合作學校總覽與詳情頁 (Schools Directory & School Detail Page)**：展示所有合作教育機構名單，點擊可進入單一學校頁面查看其簡介、聯絡資訊及該校開辦的所有班別。
 * **報名指南與常見問題頁 (How It Works & FAQ Page)**：圖文說明薪金級別學費減免標準、雙志願先確認先得機制及退學限制規則。
@@ -556,7 +556,7 @@ flowchart TD
   * **申請狀態與確認**：查看進行中志願及班別狀態（Pending / Opened / Rejected），支援在 `PENDING_PAYMENT` 狀態點擊重新付款、在 `PENDING` 階段主動退出，以及收到確認信後點擊「確認學額（先確認先得）」。
   * **已入讀課程**：查看已成功確認入讀（`ACCEPTED`）的班別詳情、班內學號（`class_student_no`）及開課資訊。
   * **願望清單與站內通知**：管理透過 HTMX 收藏的班別，並查看錄取通知與系統訊息。
-  * **歷史報名紀錄**：查閱過往已完成、結業成績（`grade`）、已取消或退學原因（`dropped_reason`）。
+  * **歷史報名紀錄**：查閱過往已完成、已取消或退學原因（`dropped_reason`）。
 * **個人資料設定頁 (User Profile Settings Page)**：供已登入用戶更新個人聯絡資料、薪金級別及修改密碼。
 
 ### 4. 校方與系統管理後台 (School & Admin Panels)
@@ -569,7 +569,7 @@ flowchart TD
 隨著 **ERBeasy** 平台規模擴大，未來版本將朝向完整教務管理、自動化金流退款、高可用性（High Availability）及企業級資訊安全方向演進：
 
 ### 1. 平台功能與教務模組擴充 (Feature & Academic Expansion)
-* **導師資料維護介面 (Teacher Maintenance Screen)**：將現有 `Class` 中的純文字導師欄位升級為獨立的 `Teacher` 資料表與管理介面，支援學校代表與管理員維護導師資歷、專長領域、授課時間表及避免時間衝突（Time Conflict Check）。
+* **導師資料維護介面 (Teacher Maintenance Screen)**：將現有 `CourseClass` 中的純文字導師欄位升級為獨立的 `Teacher` 資料表與管理介面，支援學校代表與管理員維護導師資歷、專長領域、授課時間表及避免時間衝突（Time Conflict Check）。
 * **動態入學測試題庫維護 (Maintain Test Question Pool)**：將現階段的模擬測試頁升級為完整的題庫管理系統（`Question` & `Option` 資料表），允許按不同基礎課程 (`Course`) 自訂題目、分數權重及及格分數線，並於學生作答後自動批改判定 `test_passed` 結果。
 * **完整付款閘道與自動退款機制 (Payment Gateway & Automated Refund)**：串接正式第三方金流 API（如 Stripe / 轉數快 FPS），支援線上即時結算及電子收據；當已繳費學生因班別取消 (`CANCELLED`)、在規定限期前退出或未獲分配學額時，自動觸發原路退款（Refund）流程並記錄交易流水號。
 * **職位空缺與就業配對專頁 (Job Opportunity Page)**：建立就業資訊板塊，讓合作企業與學校發佈相關行業職位空缺，為結業學員提供「培訓 ➔ 就業」一條龍對接。
@@ -584,5 +584,5 @@ flowchart TD
 
 ### 3. 資訊安全與私隱保護強化 (Security & Data Protection)
 * **全站與內部通訊加密 (End-to-End HTTPS / TLS Encryption)**：強制全站採用 HTTPS 協定，並確保應用伺服器與資料庫伺服器之間的內部連線亦透過 SSL/TLS 加密傳輸，防止中間人攻擊與竊聽。
-* **資料庫欄位級別加密 (Field-Level Data Encryption)**：針對學生的敏感個人及財務私隱資料（如入息證明詳情、身份證件編號、出生日期等），在寫入資料庫前進行欄位級別加密（Field-Level Encryption），確保即使資料庫檔案外洩亦無法直接讀取明文。
+* **資料庫欄位級別加密 (Field-Level Data Encryption)**：針對學生的敏感個人及財務私隱資料（如香港身份證號碼、入息與就業狀況等），在寫入資料庫前進行欄位級別加密（Field-Level Encryption），確保即使資料庫檔案外洩亦無法直接讀取明文。
 * **嚴格身份驗證與權限控管 (Authentication & RBAC Authorization)**：強化學生、學校代表及系統管理員的登入驗證機制（如導入多因素驗證 MFA 與更細緻的角色權限控制 RBAC），確保各級用戶僅能存取其授權範圍內的資源。
