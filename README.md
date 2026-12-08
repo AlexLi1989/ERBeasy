@@ -517,13 +517,15 @@ flowchart TD
 
 | 資料表名稱 | 所屬 App | 說明 | 關鍵欄位與限制 |
 | :--- | :--- | :--- | :--- |
-| **`User`** | `accounts` | 繼承自 `AbstractUser` 的系統用戶 | `first_name`, `last_name`, `email` (唯一登入帳號), `birthday`, `role`, `income_level`, `must_change_password`, `school` (FK), `saved_classes` (M2M -> Class) |
-| **`School`** | `school` | 合作學校／教育機構資料 | `name` (唯一), `address`, `contact_email`, `contact_phone` |
-| **`Course`** | `courses` | 系統基礎課程大綱 | `id`, `title`, `field_of_subject`, `study_mode` (全日/半日制), `base_fee` (標準學費), `effective_date`, `attending_hours`, `description` |
-| **`Class`** | `courses` | 學校基於課程提交的實際班別 | `course` (FK), `school` (FK), `teacher`, `min_students`, `class_size`, `start_date`, `end_date`, `expiry_date`, `venue`, `status` (8 階段狀態), `admin_remarks` (審批/變更原因) |
-| **`Registration`** | `student` | 學生的志願報名、測試、付款與錄取紀錄 | `student` (FK), `class` (FK), `choice` (1 或 2), `test_passed`, `fee_amount`, `payment_status`, `created_at`, `offer_expires_at`, `status` |
-| **`Notification`** | `student` | 學生站內即時訊息通知 | `recipient` (FK -> User), `message`, `is_read`, `created_at` |
-| **`Announcement`** | `pages` | 系統首頁與最新消息公告 | `title`, `content`, `published_at`, `is_active`, `author` (FK) |
+| **`User`** | `accounts` | 繼承自 `AbstractUser` 的系統登入用戶 | `id` (PK), `email` (唯一登入帳號), `user_type` (`ERB_ADMIN` / `SCHOOL_ADMIN` / `STUDENT`), `user_name`, `user_post`, `contact_no`, `must_change_password`, `is_active`, `school` (FK -> School, `db_column="school_code"`, `CASCADE`), `saved_classes` (M2M -> CourseClass) |
+| **`Student`** | `student` | 學生個人檔案與加密敏感資料 | `id` (PK), `student_no` (唯一學員編號，如 `CTJD069EG006001`, 可為空), `user` (OneToOne -> User, `CASCADE`), `english_name`, `chinese_name`, `hkid` (Fernet 欄位加密), `hkid_hash` (SHA-256 唯一索引), `sex` (`M`/`F`), `mobile`, `residential_address`, `corresponding_address`, `employment_status`, `salary_range` (`LOW`/`MIDDLE`/`HIGH`) |
+| **`School`** | `school` | 合作學校／教育機構資料 | `school_code` (PK, 4 碼大寫如 `HKCT`), `school_name` (唯一), `phone_no`, `school_address`, `is_active` |
+| **`Course`** | `courses` | 系統基礎課程大綱 | `course_code` (PK, 10 碼大寫), `course_name`, `course_description`, `no_of_hours`, `category` (課程範疇), `course_type`, `study_mode` (`FULL_TIME`/`HALF_TIME`), `course_fee` (全額學費), `course_subsidize_fee` (資助學費), `course_effective_date`, `course_expiry_date` |
+| **`CourseClass`** | `courses` | 學校基於課程提交的實際開辦班別 | `id` (PK), `class_code` (12 碼唯一編號，審批前可為空), `class_name`, `course` (FK -> Course, `db_column="course_code"`, `PROTECT`), `school` (FK -> School, `db_column="school_code"`, `PROTECT`), `teacher`, `min_students`, `max_students` (`>= min_students`), `class_start_date`, `class_end_date`, `reg_expiry_date`, `venue`, `class_status` (8 階段狀態), `admin_remarks` |
+| **`Registration`** | `student` | 學生的志願報名、測試、付款與錄取紀錄 | `id` (PK), `registration_no` (唯一), `user` (FK -> User, 可為空以記錄測試未通過訪客), `course_class` (FK -> CourseClass, `PROTECT`), `choice` (`1` 或 `2`), `email`, `hkid` (加密), `hkid_hash` (查重索引), `class_student_no`, `test_passed`, `course_fee`, `pay_amount`, `pay_by`, `payment_date`, `payment_status`, `registration_date`, `class_offered_at`, `offer_expires_at`, `status` (8 大狀態), `dropped_reason` |
+| **`Notification`** | `student` | 學生站內即時訊息通知 | `id` (PK), `recipient` (FK -> User, `CASCADE`), `message`, `is_read`, `created_at` |
+| **`Announcement`** | `pages` | 系統首頁與最新消息公告 | `id` (PK), `title`, `content`, `published_at`, `is_active`, `author` (FK -> User, `SET_NULL`) |
+
 
 ---
 ## 全站頁面與內容規劃 (Pages & Content Specification)
