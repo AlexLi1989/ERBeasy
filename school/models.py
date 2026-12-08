@@ -5,7 +5,7 @@ from django.db import models
 class School(models.Model):
     school_code = models.CharField(
         max_length=4,
-        unique=True,
+        primary_key=True,
         validators=[MinLengthValidator(4)],
     )
     school_name = models.CharField(max_length=200, unique=True)

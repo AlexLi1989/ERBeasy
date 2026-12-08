@@ -3,17 +3,29 @@ import hashlib
 from cryptography.fernet import Fernet
 from django.conf import settings
 from django.db import models
-from django.utils import timezone
 
 
-# student model
 class Student(models.Model):
+    class Sex(models.TextChoices):
+        MALE = "M", "Male"
+        FEMALE = "F", "Female"
+
+    class EmploymentStatus(models.TextChoices):
+        UNEMPLOYED = "UNEMPLOYED", "Unemployed"
+        UNDEREMPLOYED = "UNDEREMPLOYED", "Underemployed"
+        EMPLOYED = "EMPLOYED", "Employed"
+
     class SalaryRange(models.TextChoices):
         LOW = "LOW", "Low"
         MIDDLE = "MIDDLE", "Middle"
         HIGH = "HIGH", "High"
 
-    student_no = models.AutoField(primary_key=True)
+    student_no = models.CharField(
+        max_length=20,
+        unique=True,
+        null=True,
+        blank=True,
+    )
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -23,17 +35,23 @@ class Student(models.Model):
     chinese_name = models.CharField(max_length=50, null=True, blank=True)
     hkid = models.CharField(max_length=255)
     hkid_hash = models.CharField(max_length=64, unique=True)
+    sex = models.CharField(
+        max_length=10,
+        choices=Sex.choices,
+    )
     mobile = models.CharField(max_length=20)
     residential_address = models.CharField(max_length=255)
     corresponding_address = models.CharField(max_length=255, null=True, blank=True)
-    education = models.CharField(max_length=50)
+    employment_status = models.CharField(
+        max_length=20,
+        choices=EmploymentStatus.choices,
+        default=EmploymentStatus.UNEMPLOYED,
+    )
     salary_range = models.CharField(
         max_length=20,
         choices=SalaryRange.choices,
         default=SalaryRange.MIDDLE,
     )
-    effective_date = models.DateField(default=timezone.localdate)
-    expiry_date = models.DateField(null=True, blank=True)
 
     @staticmethod
     def hash_hkid(raw_hkid):
@@ -53,10 +71,10 @@ class Student(models.Model):
         return fernet.decrypt(self.hkid.encode("utf-8")).decode("utf-8")
 
     def __str__(self):
-        return f"{self.student_no} - {self.english_name}"
+        no = self.student_no or f"ID-{self.id}"
+        return f"{no} - {self.english_name}"
 
 
-# registration model
 class Registration(models.Model):
     class Choice(models.IntegerChoices):
         FIRST = 1, "1st Choice"
@@ -78,10 +96,15 @@ class Registration(models.Model):
         DROPPED = "DROPPED", "Dropped"
         COMPLETED = "COMPLETED", "Completed"
 
-    registration_no = models.AutoField(primary_key=True)
-    student = models.ForeignKey(
-        Student,
+    registration_no = models.CharField(
+        max_length=25,
+        unique=True,
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         related_name="registrations",
     )
     course_class = models.ForeignKey(
@@ -90,6 +113,9 @@ class Registration(models.Model):
         related_name="registrations",
     )
     choice = models.IntegerField(choices=Choice.choices)
+    email = models.EmailField(max_length=254)
+    hkid = models.CharField(max_length=255)
+    hkid_hash = models.CharField(max_length=64)
     class_student_no = models.CharField(
         max_length=20,
         null=True,
@@ -113,8 +139,8 @@ class Registration(models.Model):
         choices=PaymentStatus.choices,
         default=PaymentStatus.NOT_REQUIRED,
     )
-    grade = models.CharField(max_length=10, null=True, blank=True)
     registration_date = models.DateTimeField(auto_now_add=True)
+    class_offered_at = models.DateTimeField(null=True, blank=True)
     offer_expires_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(
         max_length=20,
@@ -126,19 +152,33 @@ class Registration(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["student", "course_class"],
-                name="unique_student_course_class_registration",
+                fields=["hkid_hash", "course_class"],
+                name="unique_hkid_course_class_registration",
             )
         ]
         indexes = [
             models.Index(fields=["course_class", "status"]),
-            models.Index(fields=["student", "status"]),
+            models.Index(fields=["user", "status"]),
+            models.Index(fields=["hkid_hash", "status"]),
+            models.Index(fields=["email", "status"]),
             models.Index(fields=["status", "offer_expires_at"]),
         ]
         ordering = ["choice", "registration_date"]
 
+    def set_hkid(self, raw_hkid):
+        clean_hkid = raw_hkid.strip().upper()
+        fernet = Fernet(settings.FERNET_KEY.encode("utf-8"))
+        self.hkid = fernet.encrypt(clean_hkid.encode("utf-8")).decode("utf-8")
+        self.hkid_hash = Student.hash_hkid(clean_hkid)
+
+    def get_hkid(self):
+        if not self.hkid:
+            return ""
+        fernet = Fernet(settings.FERNET_KEY.encode("utf-8"))
+        return fernet.decrypt(self.hkid.encode("utf-8")).decode("utf-8")
+
     def __str__(self):
-        return f"Reg #{self.registration_no} - {self.student} ({self.status})"
+        return f"{self.registration_no} - {self.email} ({self.status})"
 
 
 class Notification(models.Model):

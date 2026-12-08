@@ -9,23 +9,59 @@ class Course(models.Model):
         FULL_TIME = "FULL_TIME", "Full Time"
         HALF_TIME = "HALF_TIME", "Half Time"
 
-    course_code = models.CharField(max_length=10, unique=True)
+    course_code = models.CharField(max_length=10, primary_key=True)
     course_name = models.CharField(max_length=200)
     course_description = models.TextField()
     no_of_hours = models.DecimalField(max_digits=5, decimal_places=1)
+    category = models.CharField(max_length=100)
     course_type = models.CharField(max_length=100)
     study_mode = models.CharField(
         max_length=20,
         choices=StudyMode.choices,
         default=StudyMode.FULL_TIME,
     )
-    base_fee = models.DecimalField(
+    course_fee = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=0.00,
+    )
+    course_subsidize_fee = models.DecimalField(
         max_digits=8,
         decimal_places=2,
         default=0.00,
     )
     course_effective_date = models.DateField()
     course_expiry_date = models.DateField(null=True, blank=True)
+
+    def clean(self):
+        super().clean()
+        errors = {}
+
+        if (
+            self.course_fee is not None
+            and self.course_subsidize_fee is not None
+            and self.course_subsidize_fee > self.course_fee
+        ):
+            errors["course_subsidize_fee"] = (
+                "Subsidized fee cannot exceed full course fee."
+            )
+
+        if (
+            self.course_expiry_date is not None
+            and self.course_effective_date is not None
+            and self.course_expiry_date < self.course_effective_date
+        ):
+            errors["course_expiry_date"] = (
+                "Course expiry date must be on or after effective date."
+            )
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if self.course_code:
+            self.course_code = self.course_code.strip().upper()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.course_code} - {self.course_name}"
@@ -54,15 +90,17 @@ class CourseClass(models.Model):
         Course,
         on_delete=models.PROTECT,
         related_name="classes",
+        db_column="course_code",
     )
     school = models.ForeignKey(
         "school.School",
         on_delete=models.PROTECT,
         related_name="classes",
+        db_column="school_code",
     )
     teacher = models.CharField(max_length=100)
     min_students = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    class_size = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    max_students = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     class_start_date = models.DateField()
     class_end_date = models.DateField()
     reg_expiry_date = models.DateField()
@@ -110,7 +148,7 @@ class CourseClass(models.Model):
 
     def save(self, *args, **kwargs):
         if self.class_code:
-            self.class_code = self.class_code.upper()
+            self.class_code = self.class_code.strip().upper()
         super().save(*args, **kwargs)
 
     def __str__(self):

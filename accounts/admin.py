@@ -15,9 +15,10 @@ class CustomUserAdmin(UserAdmin):
         "is_active",
         "is_staff",
     )
+    list_select_related = ("school",)
     list_filter = ("user_type", "is_active", "is_staff", "must_change_password")
     search_fields = ("email", "user_name", "contact_no")
-    filter_horizontal = ("saved_classes",)
+    filter_horizontal = ("groups", "user_permissions", "saved_classes")
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
@@ -28,7 +29,6 @@ class CustomUserAdmin(UserAdmin):
                     "user_type",
                     "user_name",
                     "user_post",
-                    "user_rank",
                     "contact_no",
                     "school",
                     "saved_classes",
@@ -36,13 +36,9 @@ class CustomUserAdmin(UserAdmin):
             },
         ),
         (
-            "Status & Validity",
+            "Status",
             {
-                "fields": (
-                    "must_change_password",
-                    "effective_date",
-                    "expiry_date",
-                )
+                "fields": ("must_change_password",),
             },
         ),
         (
@@ -72,12 +68,9 @@ class CustomUserAdmin(UserAdmin):
                     "user_type",
                     "user_name",
                     "user_post",
-                    "user_rank",
                     "contact_no",
                     "school",
                     "must_change_password",
-                    "effective_date",
-                    "expiry_date",
                     "is_staff",
                     "is_active",
                 ),

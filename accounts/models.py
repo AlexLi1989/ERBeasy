@@ -1,7 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.utils import timezone
 
 
 class CustomUserManager(BaseUserManager):
@@ -9,7 +8,6 @@ class CustomUserManager(BaseUserManager):
         if not email:
             raise ValueError("The Email field must be set")
         email = self.normalize_email(email)
-        extra_fields.setdefault("effective_date", timezone.localdate())
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
@@ -22,7 +20,6 @@ class CustomUserManager(BaseUserManager):
         extra_fields.setdefault("user_type", User.UserType.ADMIN)
         extra_fields.setdefault("user_name", "Administrator")
         extra_fields.setdefault("contact_no", "00000000")
-        extra_fields.setdefault("effective_date", timezone.localdate())
 
         if extra_fields.get("is_staff") is not True:
             raise ValueError("Superuser must have is_staff=True.")
@@ -34,8 +31,8 @@ class CustomUserManager(BaseUserManager):
 
 class User(AbstractUser):
     class UserType(models.TextChoices):
-        ADMIN = "ADMIN", "Admin"
-        SCHOOL_REP = "SCHOOL_REP", "School Representative"
+        ADMIN = "ERB_ADMIN", "Admin"
+        SCHOOL_REP = "SCHOOL_ADMIN", "School admin"
         STUDENT = "STUDENT", "Student"
 
     username = None
@@ -50,17 +47,15 @@ class User(AbstractUser):
     )
     user_name = models.CharField(max_length=150)
     user_post = models.CharField(max_length=100, null=True, blank=True)
-    user_rank = models.CharField(max_length=50, null=True, blank=True)
     contact_no = models.CharField(max_length=20)
     must_change_password = models.BooleanField(default=False)
-    effective_date = models.DateField(default=timezone.localdate)
-    expiry_date = models.DateField(null=True, blank=True)
     school = models.ForeignKey(
         "school.School",
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         null=True,
         blank=True,
         related_name="users",
+        db_column="school_code",
     )
     saved_classes = models.ManyToManyField(
         "courses.CourseClass",

@@ -173,15 +173,14 @@ erDiagram
     USER ||--o| STUDENT : "has profile"
     SCHOOL ||--o{ COURSE_CLASS : "offers"
     COURSE ||--o{ COURSE_CLASS : "defines"
-    STUDENT ||--o{ REGISTRATION : "submits"
+    USER ||--o{ REGISTRATION : "submits"
     COURSE_CLASS ||--o{ REGISTRATION : "receives"
     USER }o--o{ COURSE_CLASS : "saves to wishlist"
     USER ||--o{ ANNOUNCEMENT : "publishes"
     USER ||--o{ NOTIFICATION : "receives"
 
     SCHOOL {
-        int id PK
-        string school_code UK "max_length=4, unique, uppercase, e.g. HKCT"
+        string school_code PK "max_length=4, uppercase, e.g. HKCT"
         string school_name UK "max_length=200, unique"
         string phone_no "max_length=20"
         string school_address "max_length=255"
@@ -192,42 +191,40 @@ erDiagram
         int id PK
         string email UK "max_length=254, unique, login username"
         string password "max_length=128, hashed"
-        string user_type "max_length=20, choices: ADMIN/SCHOOL_REP/STUDENT"
+        string user_type "max_length=20, choices: ERB_ADMIN/SCHOOL_ADMIN/STUDENT"
         string user_name "max_length=150"
         string user_post "max_length=100, nullable"
-        string user_rank "max_length=50, nullable"
         string contact_no "max_length=20"
         boolean must_change_password "default=False"
-        date effective_date "not null"
-        date expiry_date "nullable"
-        int school_id FK "nullable, on_delete=SET_NULL"
+        string school_code FK "max_length=4, nullable, on_delete=CASCADE"
     }
 
     STUDENT {
-        int student_no PK
+        int id PK
+        string student_no UK "max_length=20, unique, nullable, e.g. CTJD069EG006001"
         int user_id FK "OneToOne -> User, on_delete=CASCADE"
         string english_name "max_length=150"
         string chinese_name "max_length=50, nullable"
         string hkid "max_length=255, encrypted at field-level"
         string hkid_hash UK "max_length=64, SHA-256 unique index for lookup"
+        string sex "max_length=10, choices: M/F"
         string mobile "max_length=20"
         string residential_address "max_length=255"
         string corresponding_address "max_length=255, nullable"
-        string education "max_length=50"
+        string employment_status "max_length=20, choices: UNEMPLOYED/UNDEREMPLOYED/EMPLOYED"
         string salary_range "max_length=20, choices: LOW/MIDDLE/HIGH"
-        date effective_date "not null"
-        date expiry_date "nullable"
     }
 
     COURSE {
-        int id PK
-        string course_code UK "max_length=10, unique"
+        string course_code PK "max_length=10, uppercase, e.g. ERP101"
         string course_name "max_length=200"
         text course_description "not null"
         decimal no_of_hours "max_digits=5, decimal_places=1"
-        string course_type "max_length=100, category filter"
+        string category "max_length=100, field of study"
+        string course_type "max_length=100"
         string study_mode "max_length=20, choices: FULL_TIME/HALF_TIME"
-        decimal base_fee "max_digits=8, decimal_places=2, default=0.00"
+        decimal course_fee "max_digits=8, decimal_places=2, default=0.00"
+        decimal course_subsidize_fee "max_digits=8, decimal_places=2, default=0.00"
         date course_effective_date "not null"
         date course_expiry_date "nullable"
     }
@@ -236,11 +233,11 @@ erDiagram
         int id PK
         string class_code UK "max_length=12, unique, nullable before approval"
         string class_name "max_length=200"
-        int course_id FK "on_delete=PROTECT"
-        int school_id FK "on_delete=PROTECT"
+        string course_code FK "max_length=10, on_delete=PROTECT"
+        string school_code FK "max_length=4, on_delete=PROTECT"
         string teacher "max_length=100"
         int min_students "positive int, min=1"
-        int class_size "positive int, >= min_students"
+        int max_students "positive int, >= min_students"
         date class_start_date "not null"
         date class_end_date "not null"
         date reg_expiry_date "not null"
@@ -250,10 +247,14 @@ erDiagram
     }
 
     REGISTRATION {
-        int registration_no PK
-        int student_id FK "on_delete=CASCADE"
-        int class_id FK "on_delete=PROTECT"
+        int id PK
+        string registration_no UK "max_length=25, unique"
+        int user_id FK "nullable, on_delete=CASCADE"
+        int course_class_id FK "on_delete=PROTECT"
         int choice "choices: 1 or 2"
+        string email "max_length=254"
+        string hkid "max_length=255, encrypted at field-level"
+        string hkid_hash "max_length=64, SHA-256 index for blacklist lookup"
         string class_student_no "max_length=20, nullable, assigned when enrolled"
         boolean test_passed "default=False"
         decimal course_fee "max_digits=8, decimal_places=2"
@@ -261,8 +262,8 @@ erDiagram
         string pay_by "max_length=50, nullable"
         datetime payment_date "nullable"
         string payment_status "max_length=20, NOT_REQUIRED/UNPAID/FAILED/PAID"
-        string grade "max_length=10, nullable"
         datetime registration_date "auto_now_add=True"
+        datetime class_offered_at "nullable"
         datetime offer_expires_at "nullable"
         string status "max_length=20, 8 statuses"
         text dropped_reason "nullable"
