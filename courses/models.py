@@ -3,13 +3,15 @@ from django.core.validators import MinValueValidator
 from django.db import models
 
 
-# course model
 class Course(models.Model):
     class StudyMode(models.TextChoices):
         FULL_TIME = "FULL_TIME", "Full Time"
         HALF_TIME = "HALF_TIME", "Half Time"
 
-    course_code = models.CharField(max_length=10, primary_key=True)
+    course_code = models.CharField(
+        max_length=10,
+        primary_key=True,
+    )
     course_name = models.CharField(max_length=200)
     course_description = models.TextField()
     no_of_hours = models.DecimalField(max_digits=5, decimal_places=1)
@@ -30,6 +32,7 @@ class Course(models.Model):
         decimal_places=2,
         default=0.00,
     )
+    test_needed = models.BooleanField(default=True)
     course_effective_date = models.DateField()
     course_expiry_date = models.DateField(null=True, blank=True)
 
@@ -67,7 +70,6 @@ class Course(models.Model):
         return f"{self.course_code} - {self.course_name}"
 
 
-# class model
 class CourseClass(models.Model):
     class ClassStatus(models.TextChoices):
         PENDING_APPROVAL = "PENDING_APPROVAL", "Pending Approval"
@@ -117,12 +119,12 @@ class CourseClass(models.Model):
         errors = {}
 
         if (
-            self.class_size is not None
+            self.max_students is not None
             and self.min_students is not None
-            and self.class_size < self.min_students
+            and self.max_students < self.min_students
         ):
-            errors["class_size"] = (
-                "Class size must be greater than or equal to minimum students."
+            errors["max_students"] = (
+                "Max students must be greater than or equal to minimum students."
             )
 
         if (

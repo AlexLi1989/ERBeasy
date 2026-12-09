@@ -13,10 +13,11 @@ class CourseAdmin(admin.ModelAdmin):
         "no_of_hours",
         "course_fee",
         "course_subsidize_fee",
+        "test_needed",
         "course_effective_date",
         "course_expiry_date",
     )
-    list_filter = ("category", "course_type", "study_mode")
+    list_filter = ("category", "course_type", "study_mode", "test_needed")
     search_fields = ("course_code", "course_name", "category", "course_type")
     ordering = ("course_code",)
 
