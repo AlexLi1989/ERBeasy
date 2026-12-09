@@ -216,7 +216,7 @@ erDiagram
         string mobile "max_length=20"
         string residential_address "max_length=255"
         string corresponding_address "max_length=255, nullable"
-        string employment_status "max_length=20, choices: UNEMPLOYED/UNDEREMPLOYED/EMPLOYED"
+        string employment_status "max_length=30, choices: SELF_EMPLOYED/PART_TIME/FULL_TIME/UNEMPLOYED_NON_ENGAGED"
         string salary_range "max_length=20, choices: LOW/MIDDLE/HIGH"
     }
 
