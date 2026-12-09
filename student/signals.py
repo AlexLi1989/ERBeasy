@@ -3,7 +3,7 @@ from django.dispatch import receiver
 
 from student.models import Notification
 
-from .emails import send_class_approval_request
+from .emails import send_class_approval_request_email
 from .models import Registration
 
 
@@ -49,4 +49,6 @@ def registration_met_min_req_handler(sender, instance, created, **kwargs):
                         :255
                     ],
                 )
-                send_class_approval_request()
+                send_class_approval_request_email(
+                    school_admin.email, school_admin.user_name, class_label, course_name
+                )
