@@ -179,7 +179,6 @@ erDiagram
     SCHOOL ||--o{ COURSE_CLASS : "offers"
     COURSE ||--o{ COURSE_CLASS : "defines"
     USER ||--o{ REGISTRATION : "submits"
-    COURSE_CLASS ||--o{ REGISTRATION : "receives"
     USER }o--o{ COURSE_CLASS : "saves to wishlist"
     USER ||--o{ ANNOUNCEMENT : "publishes"
     USER ||--o{ NOTIFICATION : "receives"
@@ -216,7 +215,7 @@ erDiagram
         string mobile "max_length=20"
         string residential_address "max_length=255"
         string corresponding_address "max_length=255, nullable"
-        string employment_status "max_length=30, choices: SELF_EMPLOYED/PART_TIME/FULL_TIME/UNEMPLOYED_NON_ENGAGED"
+        string employment_status "max_length=20, choices: UNEMPLOYED/UNDEREMPLOYED/EMPLOYED"
         string salary_range "max_length=20, choices: LOW/MIDDLE/HIGH"
     }
 
@@ -255,12 +254,9 @@ erDiagram
     REGISTRATION {
         int id PK
         string registration_no UK "max_length=25, unique"
-        int user_id FK "nullable, on_delete=CASCADE"
-        int course_class_id FK "on_delete=PROTECT"
+        string email FK "to_field=User.email, on_delete=CASCADE"
+        string class_code "max_length=12"
         int choice "choices: 1 or 2"
-        string email "max_length=254"
-        string hkid "max_length=255, encrypted at field-level"
-        string hkid_hash "max_length=64, SHA-256 index for blacklist lookup"
         string class_student_no "max_length=20, nullable, assigned when enrolled"
         string test_status "max_length=20, choices: N/A/PENDING_TEST/PASSED/FAILED"
         decimal course_fee "max_digits=8, decimal_places=2"
@@ -531,7 +527,7 @@ flowchart TD
 | **`School`** | `school` | 合作學校／教育機構資料 | `school_code` (PK, 4 碼大寫如 `HKCT`), `school_name` (唯一), `phone_no`, `school_address`, `is_active` |
 | **`Course`** | `courses` | 系統基礎課程大綱 | `course_code` (PK, 10 碼大寫), `course_name`, `course_description`, `no_of_hours`, `category` (課程範疇), `course_type`, `study_mode` (`FULL_TIME`/`HALF_TIME`), `course_fee` (全額學費), `course_subsidize_fee` (資助學費), `test_needed` (是否需入學測試), `course_effective_date`, `course_expiry_date` |
 | **`CourseClass`** | `courses` | 學校基於課程提交的實際開辦班別 | `id` (PK), `class_code` (12 碼唯一編號，審批前可為空), `class_name`, `course` (FK -> Course, `db_column="course_code"`, `PROTECT`), `school` (FK -> School, `db_column="school_code"`, `PROTECT`), `teacher`, `min_students`, `max_students` (`>= min_students`), `class_start_date`, `class_end_date`, `reg_expiry_date`, `venue`, `class_status` (8 階段狀態), `admin_remarks` |
-| **`Registration`** | `student` | 學生的志願報名、測試、付款與錄取紀錄 | `id` (PK), `registration_no` (唯一), `user` (FK -> User, `CASCADE`), `course_class` (FK -> CourseClass, `PROTECT`), `choice` (`1` 或 `2`), `email`, `hkid` (加密), `hkid_hash` (查重索引), `class_student_no`, `test_status` (`N/A` / `PENDING_TEST` / `PASSED` / `FAILED`), `course_fee`, `pay_amount`, `pay_by`, `payment_date`, `payment_status`, `registration_date`, `class_offered_at`, `offer_expires_at`, `status` (`PENDING_TEST` / `TEST_FAILED` / `PENDING` / `OFFERED` / `ACCEPTED` / `DECLINED` / `DROPPED` / `COMPLETED`), `dropped_reason` |
+| **`Registration`** | `student` | 學生的志願報名、測試、付款與錄取紀錄 | `id` (PK), `registration_no` (唯一), `user` (FK -> User, `to_field="email"`, `db_column="email"`, `CASCADE`), `class_code` (12 碼班別編號), `choice` (`1` 或 `2`), `class_student_no`, `test_status` (`N/A` / `PENDING_TEST` / `PASSED` / `FAILED`), `course_fee`, `pay_amount`, `pay_by`, `payment_date`, `payment_status`, `registration_date`, `class_offered_at`, `offer_expires_at`, `status` (`PENDING_TEST` / `TEST_FAILED` / `PENDING` / `OFFERED` / `ACCEPTED` / `DECLINED` / `DROPPED` / `COMPLETED`), `dropped_reason` |
 | **`Notification`** | `student` | 學生站內即時訊息通知 | `id` (PK), `recipient` (FK -> User, `CASCADE`), `message`, `is_read`, `created_at` |
 | **`Announcement`** | `pages` | 系統首頁與最新消息公告 | `id` (PK), `title`, `content`, `published_at`, `is_active`, `author` (FK -> User, `SET_NULL`) |
 

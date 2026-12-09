@@ -23,16 +23,14 @@ class StudentAdmin(admin.ModelAdmin):
         "mobile",
         "user__email",
     )
-    readonly_fields = ("hkid", "hkid_hash")
     raw_id_fields = ("user",)
 
 
 class RegistrationAdmin(admin.ModelAdmin):
     list_display = (
         "registration_no",
-        "email",
-        "hkid_hash",
-        "course_class",
+        "user",
+        "class_code",
         "choice",
         "test_status",
         "course_fee",
@@ -40,17 +38,16 @@ class RegistrationAdmin(admin.ModelAdmin):
         "status",
         "registration_date",
     )
-    list_select_related = ("user", "course_class")
+    list_select_related = ("user",)
     list_filter = ("status", "payment_status", "test_status", "choice")
     search_fields = (
         "registration_no",
-        "email",
+        "user__email",
+        "class_code",
         "class_student_no",
-        "course_class__class_code",
-        "course_class__class_name",
     )
-    readonly_fields = ("hkid", "hkid_hash", "registration_date")
-    raw_id_fields = ("user", "course_class")
+    readonly_fields = ("registration_date",)
+    raw_id_fields = ("user",)
     ordering = ("-registration_date",)
 
 
