@@ -137,9 +137,7 @@ class Registration(models.Model):
     pay_by = models.CharField(max_length=50, null=True, blank=True)
     payment_date = models.DateTimeField(null=True, blank=True)
     payment_status = models.CharField(
-        max_length=20,
-        choices=PaymentStatus.choices,
-        default=PaymentStatus.NOT_REQUIRED,
+        max_length=20, choices=PaymentStatus.choices, null=True, blank=True
     )
     registration_date = models.DateTimeField(auto_now_add=True)
     class_offered_at = models.DateTimeField(null=True, blank=True)
