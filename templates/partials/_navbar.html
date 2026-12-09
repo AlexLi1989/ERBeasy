@@ -1,0 +1,53 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark" aria-label="Main navigation">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="{% url 'pages:index' %}">ERBeasy</a>
+
+    <button
+      class="navbar-toggler"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#mainNav"
+      aria-controls="mainNav"
+      aria-expanded="false"
+      aria-label="Toggle navigation"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'courses:list' %}">Courses</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'school:list' %}">Partner schools</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'pages:news' %}">News</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'pages:how_it_works' %}">How it works</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'pages:contact' %}">Contact</a>
+        </li>
+      </ul>
+
+      <form
+        class="d-flex ms-lg-3"
+        action="{% url 'pages:search' %}"
+        method="get"
+        role="search"
+      >
+        <input
+          class="form-control form-control-sm me-2"
+          type="search"
+          name="q"
+          aria-label="Search courses"
+          placeholder="Search"
+        >
+        <button class="btn btn-outline-light btn-sm" type="submit">Search</button>
+      </form>
+    </div>
+  </div>
+</nav>

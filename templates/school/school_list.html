@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Partner schools{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <p class="text-primary text-uppercase fw-semibold mb-1">Training network</p>
+  <h1>Partner schools</h1>
+  <p class="text-body-secondary">Explore active training providers and their public classes.</p>
+
+  <form class="row g-2 my-4" method="get">
+    <div class="col-md-9">
+      <label class="visually-hidden" for="school-search">Search schools</label>
+      <input
+        id="school-search"
+        class="form-control"
+        name="q"
+        value="{{ query }}"
+        placeholder="School name, code or address"
+      >
+    </div>
+    <div class="col-md-3 d-grid">
+      <button class="btn btn-primary">Search schools</button>
+    </div>
+  </form>
+
+  <div class="row g-3">
+    {% for school in page_obj %}
+      <div class="col-md-6 col-lg-4">
+        <article class="card h-100">
+          <div class="card-body">
+            <p class="small text-body-secondary mb-1">{{ school.school_code }}</p>
+            <h2 class="h5">
+              <a class="text-decoration-none" href="{% url 'school:detail' school.school_code %}">
+                {{ school.school_name }}
+              </a>
+            </h2>
+            <p>{{ school.school_address }}</p>
+            <p class="small text-body-secondary">{{ school.phone_no }}</p>
+            <span class="badge text-bg-light">
+              {{ school.public_class_count }} public class{{ school.public_class_count|pluralize }}
+            </span>
+          </div>
+          <div class="card-footer bg-white">
+            <a href="{% url 'school:detail' school.school_code %}">
+              School profile <i class="fa-solid fa-arrow-right"></i>
+            </a>
+          </div>
+        </article>
+      </div>
+    {% empty %}
+      <div class="col">
+        <div class="alert alert-light border">No schools match this search.</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="mt-4" aria-label="School pages">
+      <ul class="pagination">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}">
+              Previous
+            </a>
+          </li>
+        {% endif %}
+
+        <li class="page-item disabled">
+          <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        </li>
+
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}">
+              Next
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+</main>
+{% endblock %}

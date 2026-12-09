@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.course_name }}{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <!-- 1. 麵包屑導覽 (Breadcrumb) -->
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'courses:list' %}">Courses</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">{{ course.course_name }}</li>
+    </ol>
+  </nav>
+
+  <!-- 2. 課程介紹與費用資訊雙欄區 -->
+  <div class="row g-4">
+    <!-- 左側主欄：課程名稱與詳細說明 -->
+    <div class="col-lg-8">
+      <span class="badge text-bg-light">{{ course.category }}</span>
+      <h1 class="mt-2">{{ course.course_name }}</h1>
+      <p class="text-body-secondary">
+        Course code: {{ course.course_code }} · {{ course.course_type }} · {{ course.get_study_mode_display }}
+      </p>
+      <div class="lead">{{ course.course_description|linebreaks }}</div>
+    </div>
+
+    <!-- 右側邊欄：時數、學費與入學測驗資訊 -->
+    <aside class="col-lg-4">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h5">Course information</h2>
+          <dl class="row mb-0">
+            <dt class="col-7">Duration</dt>
+            <dd class="col-5">{{ course.no_of_hours }} hours</dd>
+
+            <dt class="col-7">Full course fee</dt>
+            <dd class="col-5">HK${{ course.course_fee|floatformat:2 }}</dd>
+
+            <dt class="col-7">Subsidized fee</dt>
+            <dd class="col-5">HK${{ course.course_subsidize_fee|floatformat:2 }}</dd>
+
+            <dt class="col-7">Entry test</dt>
+            <dd class="col-5">{% if course.test_needed %}Required{% else %}Not required{% endif %}</dd>
+
+            <dt class="col-7">Effective from</dt>
+            <dd class="col-5">{{ course.course_effective_date|date:"j M Y" }}</dd>
+
+            {% if course.course_expiry_date %}
+              <dt class="col-7">Course expiry</dt>
+              <dd class="col-5">{{ course.course_expiry_date|date:"j M Y" }}</dd>
+            {% endif %}
+          </dl>
+          <p class="small text-body-secondary mt-3 mb-0">
+            Fees shown are course-record amounts. Eligibility and payable fees are confirmed during application.
+          </p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 3. 開班列表比較表格 (Available Classes) -->
+  <section class="mt-5">
+    <h2 class="h3">Available classes</h2>
+    <p class="text-body-secondary">Compare partner schools, venues and schedules for this course.</p>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>Class</th>
+            <th>School</th>
+            <th>Dates</th>
+            <th>Venue</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for class in classes %}
+            <tr>
+              <td>
+                {{ class.class_name }}
+                <div class="small text-body-secondary">{{ class.class_code|default:"Code pending" }}</div>
+              </td>
+              <td>
+                <a href="{% url 'school:detail' class.school.school_code %}">
+                  {{ class.school.school_name }}
+                </a>
+              </td>
+              <td>{{ class.class_start_date|date:"j M Y" }}–{{ class.class_end_date|date:"j M Y" }}</td>
+              <td>{{ class.venue }}</td>
+              <td>{{ class.get_class_status_display }}</td>
+              <td>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'courses:class_detail' class.pk %}">
+                  Details
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="text-body-secondary py-4">
+                No public classes are currently listed for this course.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}

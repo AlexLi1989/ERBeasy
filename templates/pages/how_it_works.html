@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}How it works & FAQ{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <p class="text-primary text-uppercase fw-semibold mb-1">Plan your next step</p>
+  <h1>How it works</h1>
+  <p class="lead col-lg-9">
+    Browse a course, apply to a class and follow your application from your student dashboard.
+  </p>
+
+  <div class="row g-3 my-4">
+    <div class="col-md-3">
+      <div class="card card-body h-100">
+        <span class="badge text-bg-primary align-self-start">01</span>
+        <h2 class="h5 mt-3">Choose a course</h2>
+        <p class="mb-0">Compare course content, fees, partner schools and class schedules.</p>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="card card-body h-100">
+        <span class="badge text-bg-primary align-self-start">02</span>
+        <h2 class="h5 mt-3">Submit your application</h2>
+        <p class="mb-0">Provide your details and select up to two class preferences when the application flow is available.</p>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="card card-body h-100">
+        <span class="badge text-bg-primary align-self-start">03</span>
+        <h2 class="h5 mt-3">Complete any required test</h2>
+        <p class="mb-0">Some courses require an admission test. The course listing indicates whether one is required.</p>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="card card-body h-100">
+        <span class="badge text-bg-primary align-self-start">04</span>
+        <h2 class="h5 mt-3">Respond to an offer</h2>
+        <p class="mb-0">If offered a place, follow the instructions and deadline in your dashboard to confirm your place and any payment.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="h3 mt-5">Frequently asked questions</h2>
+  <div class="accordion mt-3" id="faq">
+    <div class="accordion-item">
+      <h3 class="accordion-header">
+        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+          Who can apply for ERB courses?
+        </button>
+      </h3>
+      <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faq">
+        <div class="accordion-body">
+          ERB's published general criteria describe eligible Hong Kong employees aged 15 or above who are lawfully employable and not subject to conditions of stay. Applicants must also meet any course-specific entry requirements. Please check the official
+          <a href="https://www.erb.org/en/training-courses/erb-courses/application-guidelines" target="_blank" rel="noopener">
+            ERB application guidelines
+          </a>; course requirements may differ.
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-item">
+      <h3 class="accordion-header">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+          How much will a course cost?
+        </button>
+      </h3>
+      <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faq">
+        <div class="accordion-body">
+          Course pages show the standard course fee and the subsidized fee recorded for that course. Any reduction depends on eligibility and the applicable course rules. The final amount due is confirmed during the application and offer process.
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-item">
+      <h3 class="accordion-header">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+          Do all courses require an admission test?
+        </button>
+      </h3>
+      <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faq">
+        <div class="accordion-body">
+          No. The course information page identifies whether an admission test is required. If required, complete it as instructed before your application can proceed to the selection queue.
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-item">
+      <h3 class="accordion-header">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+          How do two course choices work?
+        </button>
+      </h3>
+      <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faq">
+        <div class="accordion-body">
+          ERBeasy's planned application flow supports a first and optional second choice. Selection and offer handling depend on class capacity and the platform's current application rules. If you accept one offer, another active choice may be withdrawn according to those rules.
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-item">
+      <h3 class="accordion-header">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
+          When do I pay?
+        </button>
+      </h3>
+      <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faq">
+        <div class="accordion-body">
+          In ERBeasy's planned flow, payment is requested only after an offer is made, where a fee is payable. Follow the offer deadline and payment instructions shown in your account.
+        </div>
+      </div>
+    </div>
+
+    <div class="accordion-item">
+      <h3 class="accordion-header">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq6">
+          Can I apply again after withdrawing or declining?
+        </button>
+      </h3>
+      <div id="faq6" class="accordion-collapse collapse" data-bs-parent="#faq">
+        <div class="accordion-body">
+          The README specifies that an applicant who withdraws or declines an offer for a particular class cannot reapply for that same class. It also describes a lock on starting a new application until all choices from the earlier application have ended. Contact ERBeasy if you need help with a specific record.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="small text-body-secondary mt-4">
+    For official eligibility and course guidance, refer to ERB's website. ERBeasy is a course and application platform concept and is not the Employees Retraining Board's official website.
+  </p>
+</main>
+{% endblock %}

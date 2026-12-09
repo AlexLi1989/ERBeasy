@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Contact & partnership{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <p class="text-primary text-uppercase fw-semibold mb-1">Get in touch</p>
+  <h1>Contact us & partner with ERBeasy</h1>
+  <p class="lead col-lg-8">
+    Send a general question or tell us about your training organization and partnership interest.
+  </p>
+
+  <div class="alert alert-info" role="status">
+    This contact form is a preview only. Submissions are not enabled yet.
+  </div>
+
+  <div class="row g-5 mt-1">
+    <div class="col-lg-7">
+      <form class="card card-body" aria-describedby="form-note">
+        <div class="mb-3">
+          <label class="form-label" for="name">Your name</label>
+          <input class="form-control" id="name" name="name" maxlength="150">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="email">Email address</label>
+          <input class="form-control" id="email" type="email" name="email" maxlength="254">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="organization">Organization (for partnership enquiries)</label>
+          <input class="form-control" id="organization" name="organization" maxlength="200">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="subject">Enquiry type</label>
+          <select class="form-select" id="subject" name="subject">
+            <option>General enquiry</option>
+            <option>School partnership</option>
+            <option>Course information</option>
+            <option>Technical support</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="message">How can we help?</label>
+          <textarea
+            class="form-control"
+            id="message"
+            name="message"
+            rows="6"
+            maxlength="10000"
+          ></textarea>
+        </div>
+
+        <button class="btn btn-primary" type="button" disabled>
+          Send enquiry (coming soon)
+        </button>
+
+        <p id="form-note" class="form-text mt-2 mb-0">
+          This preview does not save or send form data. Do not enter personal or sensitive information.
+        </p>
+      </form>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card card-body bg-light">
+        <h2 class="h4">Interested in becoming a partner school?</h2>
+        <p>
+          This section will provide information for training organizations interested in joining the ERBeasy network.
+        </p>
+
+        <h3 class="h6 mt-2">Official ERB contact</h3>
+        <p class="small text-body-secondary mb-0">
+          For inquiries to the Employees Retraining Board, please use the official
+          <a href="https://www.erb.org/en/about-erb/contact-us/contact-us" target="_blank" rel="noopener">
+            ERB contact page
+          </a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

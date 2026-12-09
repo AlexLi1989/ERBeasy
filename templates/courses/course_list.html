@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Browse courses{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <p class="text-primary text-uppercase fw-semibold mb-1">Explore your options</p>
+  <h1>ERB courses</h1>
+  <p class="text-body-secondary">Browse courses by subject, type and study mode.</p>
+
+  <form method="get" class="card card-body my-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-lg-3">
+        <label class="form-label" for="q">Keyword</label>
+        <input
+          class="form-control"
+          id="q"
+          name="q"
+          value="{{ query }}"
+          placeholder="Course name or code"
+        >
+      </div>
+
+      <div class="col-lg-3">
+        <label class="form-label" for="category">Category</label>
+        <select class="form-select" id="category" name="category">
+          <option value="">All categories</option>
+          {% for item in categories %}
+            <option value="{{ item }}" {% if selected_category == item %}selected{% endif %}>
+              {{ item }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-lg-2">
+        <label class="form-label" for="course_type">Course type</label>
+        <select class="form-select" id="course_type" name="course_type">
+          <option value="">All types</option>
+          {% for item in course_types %}
+            <option value="{{ item }}" {% if selected_course_type == item %}selected{% endif %}>
+              {{ item }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-lg-2">
+        <label class="form-label" for="study_mode">Study mode</label>
+        <select class="form-select" id="study_mode" name="study_mode">
+          <option value="">Any mode</option>
+          {% for value,label in study_modes %}
+            <option value="{{ value }}" {% if selected_study_mode == value %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-lg-2 d-grid">
+        <button class="btn btn-primary">Apply filters</button>
+      </div>
+    </div>
+  </form>
+
+  <p class="text-body-secondary">
+    {{ page_obj.paginator.count }} course{{ page_obj.paginator.count|pluralize }}
+  </p>
+
+  <div class="row g-3">
+    {% for course in page_obj %}
+      <div class="col-md-6 col-lg-4">
+        <article class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between gap-2">
+              <span class="badge text-bg-light">{{ course.category }}</span>
+              <span class="small text-body-secondary">{{ course.course_code }}</span>
+            </div>
+            <h2 class="h5 mt-3">
+              <a class="text-decoration-none" href="{% url 'courses:detail' course.course_code %}">
+                {{ course.course_name }}
+              </a>
+            </h2>
+            <p class="small text-body-secondary">
+              {{ course.course_type }} · {{ course.get_study_mode_display }} · {{ course.no_of_hours }} hours
+            </p>
+            <p>{{ course.course_description|truncatewords:28 }}</p>
+          </div>
+          <div class="card-footer bg-white">
+            <a href="{% url 'courses:detail' course.course_code %}">View course and classes</a>
+          </div>
+        </article>
+      </div>
+    {% empty %}
+      <div class="col">
+        <div class="alert alert-light border">No courses match those filters.</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="mt-4" aria-label="Course pages">
+      <ul class="pagination">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a
+              class="page-link"
+              href="?q={{ query|urlencode }}&category={{ selected_category|urlencode }}&course_type={{ selected_course_type|urlencode }}&study_mode={{ selected_study_mode|urlencode }}&page={{ page_obj.previous_page_number }}"
+            >
+              Previous
+            </a>
+          </li>
+        {% endif %}
+
+        <li class="page-item disabled">
+          <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        </li>
+
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a
+              class="page-link"
+              href="?q={{ query|urlencode }}&category={{ selected_category|urlencode }}&course_type={{ selected_course_type|urlencode }}&study_mode={{ selected_study_mode|urlencode }}&page={{ page_obj.next_page_number }}"
+            >
+              Next
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+</main>
+{% endblock %}

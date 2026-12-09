@@ -24,6 +24,8 @@ from django.urls import include, path
 urlpatterns = (
     [
         path("", include("pages.urls", namespace="pages")),
+        path("courses/", include("courses.urls", namespace="courses")),
+        path("schools/", include("school.urls", namespace="school")),
         path("admin/", admin.site.urls),
     ]
     + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

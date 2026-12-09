@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Search courses{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <p class="text-primary text-uppercase fw-semibold mb-1">Course finder</p>
+  <h1>Search results</h1>
+
+  <form class="row g-2 my-4" action="{% url 'pages:search' %}" method="get">
+    <div class="col-md-9">
+      <label class="visually-hidden" for="query">Search</label>
+      <input
+        id="query"
+        class="form-control"
+        type="search"
+        name="q"
+        value="{{ query }}"
+        placeholder="Course, skill, school or location"
+      >
+    </div>
+    <div class="col-md-3 d-grid">
+      <button class="btn btn-primary">Search</button>
+    </div>
+  </form>
+
+  {% if query %}
+    <p class="text-body-secondary">Results for <strong>{{ query }}</strong></p>
+
+    <h2 class="h4 mt-4">Courses</h2>
+    <div class="row g-3">
+      {% for course in courses %}
+        <div class="col-md-6">
+          <article class="card h-100">
+            <div class="card-body">
+              <span class="badge text-bg-light">{{ course.category }}</span>
+              <h3 class="h5 mt-2">
+                <a href="{% url 'courses:detail' course.course_code %}">
+                  {{ course.course_name }}
+                </a>
+              </h3>
+              <p class="text-body-secondary">
+                {{ course.course_code }} · {{ course.get_study_mode_display }}
+              </p>
+              <p class="mb-0">{{ course.course_description|truncatewords:28 }}</p>
+            </div>
+          </article>
+        </div>
+      {% empty %}
+        <div class="col">
+          <p class="text-body-secondary">No matching courses.</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    <h2 class="h4 mt-5">Classes</h2>
+    <div class="row g-3">
+      {% for class in classes %}
+        <div class="col-md-6">
+          <article class="card h-100">
+            <div class="card-body">
+              <span class="badge text-bg-primary">{{ class.get_class_status_display }}</span>
+              <h3 class="h5 mt-2">
+                <a href="{% url 'courses:class_detail' class.pk %}">
+                  {{ class.class_name }}
+                </a>
+              </h3>
+              <p>{{ class.course.course_name }} · {{ class.school.school_name }}</p>
+              <p class="small text-body-secondary mb-0">
+                {{ class.venue }} · Starts {{ class.class_start_date|date:"j M Y" }}
+              </p>
+            </div>
+          </article>
+        </div>
+      {% empty %}
+        <div class="col">
+          <p class="text-body-secondary">No matching classes.</p>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-body-secondary">
+      Enter a keyword to search course names, descriptions, class details, schools and locations.
+    </p>
+  {% endif %}
+</main>
+{% endblock %}

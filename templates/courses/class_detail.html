@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course_class.class_name }}{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'courses:list' %}">Courses</a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{% url 'courses:detail' course_class.course.course_code %}">
+          {{ course_class.course.course_name }}
+        </a>
+      </li>
+      <li class="breadcrumb-item active">Class details</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <span class="badge text-bg-primary">{{ course_class.get_class_status_display }}</span>
+      <h1 class="mt-3">{{ course_class.class_name }}</h1>
+      <p class="lead">
+        <a href="{% url 'courses:detail' course_class.course.course_code %}">
+          {{ course_class.course.course_name }}
+        </a>
+      </p>
+      <p>{{ course_class.course.course_description|truncatewords:55 }}</p>
+
+      <div class="card mt-4">
+        <div class="card-body">
+          <h2 class="h5">Class schedule and venue</h2>
+          <p class="mb-1">
+            <strong>Dates:</strong>
+            {{ course_class.class_start_date|date:"j F Y" }} – {{ course_class.class_end_date|date:"j F Y" }}
+          </p>
+          <p class="mb-1">
+            <strong>Registration deadline:</strong>
+            {{ course_class.reg_expiry_date|date:"j F Y" }}
+          </p>
+          <p class="mb-1">
+            <strong>Venue:</strong> {{ course_class.venue }}
+          </p>
+          <p class="mb-0">
+            <strong>Instructor:</strong> {{ course_class.teacher }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="col-lg-4">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h5">Offered by</h2>
+          <p>
+            <a href="{% url 'school:detail' course_class.school.school_code %}">
+              {{ course_class.school.school_name }}
+            </a>
+          </p>
+          <p class="small text-body-secondary">
+            {{ course_class.school.school_address }}<br>
+            {{ course_class.school.phone_no }}
+          </p>
+
+          <hr>
+
+          <p>
+            <strong>Class code</strong><br>
+            {{ course_class.class_code|default:"Pending assignment" }}
+          </p>
+          <p>
+            <strong>Places</strong><br>
+            {{ course_class.min_students }} minimum · {{ course_class.max_students }} maximum
+          </p>
+
+          {% if course_class.class_status == "RECRUITING" %}
+            <a class="btn btn-primary w-100" href="{% url 'pages:contact' %}">
+              Ask about this class
+            </a>
+          {% else %}
+            <p class="small text-body-secondary">
+              Applications are not currently open for this class.
+            </p>
+          {% endif %}
+
+          <a class="btn btn-outline-secondary w-100 mt-2" href="{% url 'courses:detail' course_class.course.course_code %}">
+            View course details
+          </a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

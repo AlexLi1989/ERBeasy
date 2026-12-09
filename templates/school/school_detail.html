@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}{{ school.school_name }}{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'school:list' %}">Partner schools</a>
+      </li>
+      <li class="breadcrumb-item active">{{ school.school_name }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <p class="text-primary text-uppercase fw-semibold mb-1">
+        Training provider · {{ school.school_code }}
+      </p>
+      <h1>{{ school.school_name }}</h1>
+
+      <h2 class="h4 mt-5">Public classes</h2>
+      <div class="row g-3">
+        {% for class in classes %}
+          <div class="col-md-6">
+            <article class="card h-100">
+              <div class="card-body">
+                <span class="badge text-bg-primary">{{ class.get_class_status_display }}</span>
+                <h3 class="h5 mt-2">
+                  <a href="{% url 'courses:class_detail' class.pk %}">
+                    {{ class.class_name }}
+                  </a>
+                </h3>
+                <p>
+                  <a href="{% url 'courses:detail' class.course.course_code %}">
+                    {{ class.course.course_name }}
+                  </a>
+                </p>
+                <p class="small text-body-secondary mb-0">
+                  {{ class.class_start_date|date:"j M Y" }}–{{ class.class_end_date|date:"j M Y" }} · {{ class.venue }}
+                </p>
+              </div>
+            </article>
+          </div>
+        {% empty %}
+          <div class="col">
+            <p class="text-body-secondary">This school has no public classes listed at the moment.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="col-lg-4">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h5">Contact details</h2>
+          <p>
+            <i class="fa-solid fa-location-dot me-2 text-primary"></i>{{ school.school_address }}
+          </p>
+          <p class="mb-0">
+            <i class="fa-solid fa-phone me-2 text-primary"></i>
+            <a href="tel:{{ school.phone_no }}">{{ school.phone_no }}</a>
+          </p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

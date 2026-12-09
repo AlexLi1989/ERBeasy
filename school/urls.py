@@ -1,5 +1,10 @@
 from django.urls import path
 
-app_name = "pages"
+from . import views
 
-urlpatterns = []
+app_name = "school"
+
+urlpatterns = [
+    path("", views.school_list, name="list"),
+    path("<str:school_code>/", views.school_detail, name="detail"),
+]
