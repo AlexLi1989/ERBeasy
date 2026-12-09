@@ -132,9 +132,7 @@ class Registration(models.Model):
         default=0.00,
     )
     pay_amount = models.DecimalField(
-        max_digits=8,
-        decimal_places=2,
-        default=0.00,
+        max_digits=8, decimal_places=2, null=True, blank=True
     )
     pay_by = models.CharField(max_length=50, null=True, blank=True)
     payment_date = models.DateTimeField(null=True, blank=True)
