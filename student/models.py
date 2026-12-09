@@ -11,9 +11,10 @@ class Student(models.Model):
         FEMALE = "F", "Female"
 
     class EmploymentStatus(models.TextChoices):
-        UNEMPLOYED = "UNEMPLOYED", "Unemployed"
-        UNDEREMPLOYED = "UNDEREMPLOYED", "Underemployed"
-        EMPLOYED = "EMPLOYED", "Employed"
+        SELF_EMPLOYED = "SELF_EMPLOYED", "Self-employed"
+        PART_TIME = "PART_TIME", "Part-time employed"
+        FULL_TIME = "FULL_TIME", "Full-time employed"
+        UNEMPLOYED_NON_ENGAGED = "UNEMPLOYED_NON_ENGAGED", "Unemployed / Non-engaged"
 
     class SalaryRange(models.TextChoices):
         LOW = "LOW", "Low"
@@ -43,9 +44,9 @@ class Student(models.Model):
     residential_address = models.CharField(max_length=255)
     corresponding_address = models.CharField(max_length=255, null=True, blank=True)
     employment_status = models.CharField(
-        max_length=20,
+        max_length=30,
         choices=EmploymentStatus.choices,
-        default=EmploymentStatus.UNEMPLOYED,
+        default=EmploymentStatus.UNEMPLOYED_NON_ENGAGED,
     )
     salary_range = models.CharField(
         max_length=20,
