@@ -87,8 +87,8 @@ class Registration(models.Model):
         PAID = "PAID", "Paid"
 
     class Status(models.TextChoices):
+        PENDING_TEST = "PENDING_TEST", "Pending Test"
         TEST_FAILED = "TEST_FAILED", "Test Failed"
-        PENDING_PAYMENT = "PENDING_PAYMENT", "Pending Payment"
         PENDING = "PENDING", "Pending"
         OFFERED = "OFFERED", "Offered"
         ACCEPTED = "ACCEPTED", "Accepted"
@@ -96,9 +96,14 @@ class Registration(models.Model):
         DROPPED = "DROPPED", "Dropped"
         COMPLETED = "COMPLETED", "Completed"
 
+    class TestStatus(models.TextChoices):
+        NOT_APPLICABLE = "N/A", "N/A"
+        PENDING_TEST = "PENDING_TEST", "Pending Test"
+        PASSED = "PASSED", "Passed"
+        FAILED = "FAILED", "Failed"
+
     registration_no = models.CharField(
-        max_length=25,
-        unique=True,
+        max_length=25, unique=True, null=True, blank=True
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -121,7 +126,11 @@ class Registration(models.Model):
         null=True,
         blank=True,
     )
-    test_passed = models.BooleanField(default=False)
+    test_status = models.CharField(
+        max_length=20,
+        choices=TestStatus.choices,
+        default=TestStatus.PENDING_TEST,
+    )
     course_fee = models.DecimalField(
         max_digits=8,
         decimal_places=2,

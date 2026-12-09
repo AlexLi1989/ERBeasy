@@ -34,14 +34,14 @@ class RegistrationAdmin(admin.ModelAdmin):
         "hkid_hash",
         "course_class",
         "choice",
-        "test_passed",
+        "test_status",
         "course_fee",
         "payment_status",
         "status",
         "registration_date",
     )
     list_select_related = ("user", "course_class")
-    list_filter = ("status", "payment_status", "test_passed", "choice")
+    list_filter = ("status", "payment_status", "test_status", "choice")
     search_fields = (
         "registration_no",
         "email",

@@ -125,15 +125,20 @@ erbeasy/
 
 ## 核心業務邏輯與自動化架構
 
-### 1. 智慧報名漏斗與自動開戶流程 (Registration Funnel & Auto-Onboarding)
-1. **個人資料與入息申報**：無論是否已登入，用戶點擊班別「Apply」後需填寫個人資料（含電郵）、挑選第一／第二志願，並申報入息水平 (`income_level`)。系統依入息級別與課程標準學費 (`base_fee`) 自動計算應繳費用 (`fee_amount`)。
-2. **線上入學測試 (Interview Test — 現階段採用模擬靜態頁面)**：
-   * 提交資料後進入線上測試頁面；若未通過測試 (`test_passed = False`) 則終止報名，通過者方可進入下一階段。
-   * *架構擴充說明*：現階段（MVP）因尚未導入正式題庫資料，測試頁面採用靜態模擬頁（Dummy Static Page）供流程驗證；資料庫已透過 `Registration.test_passed` 布林欄位解耦介面，日後只需新增題庫資料表並替換視圖批改邏輯即可無痛升級，無需更動核心招生引擎。
-3. **條件式付款閘道 (Conditional Payment Gateway)**：若計算後學費大於 0 (`fee_amount > 0`)，系統導向至付款閘道完成繳費；若獲全額豁免 (`fee_amount == 0`) 則直接跳過付款步驟。
-4. **成功提示與自動開戶發信**：
-   * 畫面上彈出「報名成功」通知視窗 (Modal / Page)，並正式產生兩筆狀態為 `PENDING` 的 `Registration` 排隊紀錄。
-   * **自動帳號核對**：未註冊訪客自動建立 `STUDENT` 帳號並寄發含**臨時密碼**（`must_change_password = True`）之確認信；已註冊會員則直接綁定現有帳號並寄發標準確認信。
+### 1. 智慧報名漏斗、自動開戶與測試中心 (Registration Funnel, Auto-Onboarding & Test Hub)
+1. **個人資料申報與自動開戶**：無論是否已登入，用戶點擊班別「Apply」後填寫個人資料（含 HKID、電郵）、挑選第一／第二志願（第二志願可留空），並申報薪金級別 (`salary_range`)。系統核對歷史黑名單並計算應繳學費 (`course_fee` / `course_subsidize_fee`)，隨即寫入報名紀錄並完成帳號綁定：
+   * **自動帳號核對**：未註冊訪客自動建立 `STUDENT` 帳號與 `Student` 檔案，並寄發含**臨時密碼**（`must_change_password = True`）之確認信；已註冊會員則直接綁定現有帳號。
+   * **初始狀態判定**：需參加測驗的志願設為 `test_status = PENDING_TEST`、`status = PENDING_TEST`；獲豁免測驗的志願設為 `test_status = N/A`、`status = PENDING`（直接進入排隊隊列）。
+2. **測試中心與個別入學測驗 (Test Hub & Admission Test)**：
+   * 提交報名表後，系統導向專屬 **測試中心頁面 (Test Hub)**，列出第 1 與第 2 志願讓學生逐一進行線上測驗（現階段採用模擬靜態頁，透過 `test_status` 欄位解耦題庫擴充）。
+   * **中途取消與補考機制**：若學生在 Test Hub 點擊取消或暫時離開，日後登入學生主控台 (Dashboard) 時，對應的 `PENDING_TEST` 紀錄仍會顯示 **「進行測試 (Take Test)」** 按鈕供隨時補考。
+   * **測驗結果判定**：未通過者標記 `test_status = FAILED`、`status = TEST_FAILED`，永久限制再次報名該班別；通過者標記 `test_status = PASSED`、`status = PENDING`，正式進入排隊隊列並導回學生主控台。
+3. **達標發信與「繳費並確認 (Pay & Confirm)」合併機制**：
+   * 學生無需在未成班前預先繳費。當班別報名人數達標（`PENDING >= min_students`）並獲校方／管理員核准發信後，系統將錄取學生的狀態設為 **`OFFERED`**。
+   * 學生於主控台見到 **`OFFERED`** 紀錄時，點擊 **「繳費並確認 (Pay & Confirm)」** 按鈕：
+     * **需繳費學員 (`course_fee > 0`)**：導向該班別的結算與 Payment Gateway 頁面，完成線上付款後系統自動更新付款紀錄並將狀態確認為 **`ACCEPTED`**。
+     * **全額豁免學員 (`course_fee == 0`)**：畫面上彈出 **二次確認視窗 (Double Confirmation Modal)**，點擊確認後直接設為 **`ACCEPTED`**，並自動取消其另一個志願。
+
 
 ### 2. 志願排隊防呆與互斥限制
 * **雙志願鎖定與重置 (Application Lock & Reset)**：若學生僅退出其中一個志願，系統不會開放重新報名；必須**兩個志願皆已退出（或全數結束）**時，方允許重新提交新的報名申請。
@@ -256,7 +261,7 @@ erDiagram
         string hkid "max_length=255, encrypted at field-level"
         string hkid_hash "max_length=64, SHA-256 index for blacklist lookup"
         string class_student_no "max_length=20, nullable, assigned when enrolled"
-        boolean test_passed "default=False"
+        string test_status "max_length=20, choices: N/A/PENDING_TEST/PASSED/FAILED"
         decimal course_fee "max_digits=8, decimal_places=2"
         decimal pay_amount "max_digits=8, decimal_places=2, default=0.00"
         string pay_by "max_length=50, nullable"
@@ -265,7 +270,7 @@ erDiagram
         datetime registration_date "auto_now_add=True"
         datetime class_offered_at "nullable"
         datetime offer_expires_at "nullable"
-        string status "max_length=20, 8 statuses"
+        string status "max_length=20, default=PENDING_TEST, 8 statuses"
         text dropped_reason "nullable"
     }
 
@@ -371,30 +376,35 @@ sequenceDiagram
     actor Sch as 學校管理員 (School Admin)
     participant Mail as Email & Notification
 
-    %% 階段一：報名漏斗、入學測試與自動開戶
+    %% 階段一：填表、自動開戶與進入 Test Hub
     S->>Web: 點擊 Apply、挑選志願(第2志願可留空)、填寫個人資料(含 HKID)與薪金級別
-    Web->>DB: 檢查 HKID / Email 是否有 DROPPED、DECLINED 或 TEST_FAILED 紀錄
-    Web->>Web: 計算學費 (base_fee & salary_range)
-    S->>Web: 提交模擬入學測試 (Dummy Test)
+    Web->>DB: 檢查 HKID / Email 是否有 TEST_FAILED、DROPPED 或 DECLINED 紀錄
+    Web->>Web: 計算學費 (course_fee / course_subsidize_fee)
+    alt 訪客電郵尚未註冊
+        Web->>DB: 自動建立 User & Student 檔案 (產生臨時密碼)
+        Web->>Mail: 寄出「帳號建立與報名確認信 ＋ 臨時密碼」
+    else 現有會員
+        Web->>Mail: 寄出「報名受理確認信」
+    end
+    Web->>DB: 建立 1 至 2 筆 Registration (需測試則 status=PENDING_TEST；豁免則 N/A 並直接 PENDING)
+    Web-->>S: 導向測試中心頁面 (Test Hub)
 
-    alt 測試未通過 (test_passed = False)
-        Web->>DB: 確保建立 User/Student 檔案並寫入 Registration (status=TEST_FAILED)
-        Web-->>S: 顯示未通過測試提示，永久限制再次報名該班別
-    else 測試通過 (test_passed = True)
-        opt 若計算學費 > 0
-            S->>Web: 導向 Payment Gateway 完成付款
+    %% 階段二：Test Hub 逐一測驗 (支援取消後回 Dashboard 補考)
+    alt 學生在 Test Hub 點擊取消 (Cancel)
+        S->>Web: 點擊取消 / 稍後再考
+        Web-->>S: 導向登入 / 學生主控台 (Dashboard 保留 Take Test 按鈕)
+    else 學生選擇志願進行線上入學測試
+        S->>Web: 提交模擬入學測試 (Dummy Test)
+        alt 測試未通過 (FAILED)
+            Web->>DB: 更新 test_status=FAILED, status=TEST_FAILED (永久禁止再報該班)
+            Web-->>S: 顯示未通過提示並返回 Test Hub / Dashboard
+        else 測試通過 (PASSED)
+            Web->>DB: 更新 test_status=PASSED, status=PENDING (正式進入排隊隊列)
+            Web-->>S: 導回學生主控台 (Dashboard)
         end
-        Web->>DB: 建立 1 至 2 筆 Registration (status=PENDING)
-        alt 訪客電郵尚未註冊
-            Web->>DB: 自動建立 User & Student 檔案 (產生臨時密碼)
-            Web->>Mail: 寄出「報名成功 ＋ 臨時密碼」確認信
-        else 現有會員
-            Web->>Mail: 寄出「報名成功」確認信
-        end
-        Web-->>S: 顯示報名成功視窗 (Success Modal)
     end
 
-    %% 階段二：達標通知校方與 School Admin 人工把關
+    %% 階段三：達標通知校方與核准發信
     DB->>Sig: 觸發 Registration post_save (僅限 status=PENDING)
     Sig->>DB: 檢查班別 PENDING 人數是否 >= min_students
     alt 人數達標
@@ -405,18 +415,26 @@ sequenceDiagram
     Sch->>Web: 於學校主控台核實並點擊「批准發送確認信」
     Web->>DB: 更新 Class.status = SENDING_CONFIRMATIONS
     DB->>Sig: 觸發 Class post_save
-    Sig->>DB: 按 choice(1優先) -> registration_date 選出最多 class_size 人設為 OFFERED
+    Sig->>DB: 按 choice(1優先) -> registration_date 選出最多 max_students 人設為 OFFERED
     Sig->>Mail: 發送「預留學額確認信」與站內通知給學生
 
-    %% 階段三：學生確認、提早成班與一退一補連鎖反應
-    alt 學生 A 接受學額 (Accept)
-        S->>Web: 於 Dashboard 點擊 Accept
-        Web->>DB: 更新該志願為 ACCEPTED，並自動取消另一志願 (DROPPED)
+    %% 階段四：學生 Pay & Confirm、提早成班與一退一補
+    alt 學生 A 點擊 Pay & Confirm 接受學額
+        S->>Web: 於 Dashboard 點擊 Pay & Confirm
+        alt 需繳費 (course_fee > 0)
+            Web-->>S: 導向該班別 Payment Gateway 付款頁
+            S->>Web: 完成線上付款
+            Web->>DB: 記錄 payment_status=PAID，自動更新狀態為 ACCEPTED 並取消另一志願 (DROPPED)
+        else 全額豁免 (course_fee == 0)
+            Web-->>S: 顯示二次確認視窗 (Double Confirmation Modal)
+            S->>Web: 確認接受學額
+            Web->>DB: 更新狀態為 ACCEPTED 並自動取消另一志願 (DROPPED)
+        end
         DB->>Sig: 觸發 Registration post_save
         opt 若 ACCEPTED 人數 >= min_students
             Sig->>DB: 提早更新 Class.status = OPEN_AVAILABLE
         end
-        opt 若 ACCEPTED 人數 == class_size
+        opt 若 ACCEPTED 人數 == max_students
             Sig->>DB: 更新 Class.status = OPEN_FULL (停止遞補)
         end
     else 學生 B 拒絕學額 (Decline) 或 Cron 掃描超時
@@ -441,7 +459,7 @@ flowchart TD
     輸入課程、導師或關鍵字直接檢索"]
 
     ERBCourses --> CourseInfo["課程資訊詳情頁 Course Information Page
-    查看課程大綱、標準學費及開辦該課程的班別列表"]
+    查看課程大綱、全額與資助學費及開辦班別列表"]
     CourseInfo --> ClassDetail["班別詳情頁 Class Detail Page
     查看具體導師、上課地點、開結課日期及剩餘名額"]
     SearchBar -->|點擊搜尋結果直達| ClassDetail
@@ -454,41 +472,22 @@ flowchart TD
     HTMX 動態載入班別選項，挑選第 1 與第 2 志願 - 第 2 志願可留空"]
     ChoiceForm --> RegForm["步驟二：資訊卡片顯示已選 Class Code 與課程名稱
     填寫個人資料含 HKID 與電郵、申報薪金級別 Salary Range"]
-    RegForm --> CalcFee["系統執行初步驗證 Preliminary Validation
-    檢查歷史黑名單並依薪金級別與 Base Fee 計算應繳學費"]
-    CalcFee --> MockTest["進入線上入學測試頁面 Dummy Test"]
+    RegForm --> AccountAndReg["系統核對黑名單並計算學費
+    立即建立或綁定 User 與 Student 檔案并寫入 Registration"]
+
+    AccountAndReg --> TestHub["進入測試中心頁面 Test Hub
+    列出第 1、第 2 志願測驗狀態 - 豁免者 N/A 直接進入 PENDING"]
+    TestHub -->|點擊取消 Cancel| Login["登入頁面 Login"]
+    TestHub -->|選擇志願開始測驗| MockTest["線上入學測試頁面 Dummy Test"]
+
     MockTest --> TestResult{"是否通過測試?"}
+    TestResult -->|未通過 FAILED| TestFail["寫入 test_status=FAILED, status=TEST_FAILED
+    永久禁止再次報名該班別"]
+    TestResult -->|通過 PASSED| TestPass["寫入 test_status=PASSED, status=PENDING
+    正式進入排隊隊列並導回主控台"]
 
-    TestResult -->|未通過 Failed| TestFail["寫入 Registration status=TEST FAILED
-    記錄 HKID 與電郵並永久禁止再次報名該班別"]
-    TestResult -->|通過 Passed| FeeCheck{"應繳學費大於 0 ?"}
-
-    %% 免繳費路徑
-    FeeCheck -->|否 - 全額豁免| GenRegFree["寫入 1 至 2 筆 Registration status=PENDING"]
-    GenRegFree --> EmailCheck{"電郵是否已註冊?"}
-
-    %% 需繳費路徑 (含付款失敗處理)
-    FeeCheck -->|是 - 需繳費| GenRegUnpaid["建立帳號並寫入 Registration status=PENDING PAYMENT"]
-    GenRegUnpaid --> Payment["導向 Payment Gateway 進行付款"]
-    Payment --> PayResult{"付款是否成功?"}
-
-    PayResult -->|付款成功 Paid| UpdatePaid["更新 status=PENDING 正式進入排隊隊列"]
-    UpdatePaid --> EmailCheck
-
-    PayResult -->|付款失敗或取消| PayFailAccount["保留帳號與 PENDING PAYMENT 狀態
-    寄出待付款提醒電郵 - 含臨時密碼若為新用戶"]
-    PayFailAccount --> Login
-
-    EmailCheck -->|未註冊 - 新訪客| AutoCreate["自動建立 User 與 Student 檔案
-    寄出報名成功與臨時密碼電郵"]
-    EmailCheck -->|已註冊 - 現有會員| SendConfirm["綁定現有帳號
-    寄出報名成功確認電郵"]
-
-    AutoCreate --> SuccessModal["顯示報名成功視窗 Success Modal"]
-    SendConfirm --> SuccessModal
-
-    Start -->|點擊右上角登入| Login["登入頁面 Login"]
-    SuccessModal --> Login
+    TestPass --> StuDash
+    Start -->|點擊右上角登入| Login
     Login --> FirstLogin{"是否為首次臨時密碼登入?"}
     FirstLogin -->|是 - 需重設密碼| ForceReset["強制導向重設密碼頁"]
     ForceReset --> RoleRoute
@@ -496,12 +495,21 @@ flowchart TD
 
     RoleRoute -->|Student 學生| StuDash["學生主控台 HTMX 側邊欄切換"]
     StuDash --> StuAction{"學生操作"}
-    StuAction -->|待繳費 PENDING PAYMENT| RetryPay["點擊重新付款按鈕 ➔ 再次導向 Payment Gateway"]
-    RetryPay --> Payment
+    StuAction -->|待測試 PENDING_TEST| RetakeTest["點擊 Take Test 按鈕 ➔ 前往測驗頁補考"]
+    RetakeTest --> MockTest
     StuAction -->|排隊中 PENDING| DropOut["主動退出志願 - 無進行中志願才重置報名表"]
-    StuAction -->|收到預留名額 OFFERED| AcceptDecline{"限期內回覆 Accept 或 Decline"}
-    AcceptDecline -->|Accept| Enrolled["正式入讀並自動取消另一志願"]
-    AcceptDecline -->|Decline| NextLine["觸發 Signal 遞補下一位候補者"]
+    StuAction -->|收到預留名額 OFFERED| OfferChoice{"點擊 Pay & Confirm 或 Decline"}
+    OfferChoice -->|Decline 拒絕| NextLine["更新為 DECLINED 並觸發 Signal 遞補下一位候補者"]
+    OfferChoice -->|Pay & Confirm 接受| FeeCheck{"該班別是否需繳費 course_fee > 0 ?"}
+
+    FeeCheck -->|是 - 需繳費| Payment["導向該班別 Payment Gateway 付款頁"]
+    Payment --> PayResult{"付款是否成功?"}
+    PayResult -->|成功 Paid| Enrolled["記錄 PAID、自動更新為 ACCEPTED 並取消另一志願"]
+    PayResult -->|失敗或取消| StuDash
+
+    FeeCheck -->|否 - 全額豁免| ConfirmModal["彈出二次確認視窗 Double Confirmation Modal"]
+    ConfirmModal -->|確認接受| Enrolled
+
     StuAction -->|其他分頁| StuTabs["查看已入讀課程、歷史紀錄、通知與個人設定"]
 
     RoleRoute -->|School Rep 學校代表| SchDash["學校代表主控台 - 數據概覽"]
@@ -522,10 +530,9 @@ flowchart TD
 | **`School`** | `school` | 合作學校／教育機構資料 | `school_code` (PK, 4 碼大寫如 `HKCT`), `school_name` (唯一), `phone_no`, `school_address`, `is_active` |
 | **`Course`** | `courses` | 系統基礎課程大綱 | `course_code` (PK, 10 碼大寫), `course_name`, `course_description`, `no_of_hours`, `category` (課程範疇), `course_type`, `study_mode` (`FULL_TIME`/`HALF_TIME`), `course_fee` (全額學費), `course_subsidize_fee` (資助學費), `course_effective_date`, `course_expiry_date` |
 | **`CourseClass`** | `courses` | 學校基於課程提交的實際開辦班別 | `id` (PK), `class_code` (12 碼唯一編號，審批前可為空), `class_name`, `course` (FK -> Course, `db_column="course_code"`, `PROTECT`), `school` (FK -> School, `db_column="school_code"`, `PROTECT`), `teacher`, `min_students`, `max_students` (`>= min_students`), `class_start_date`, `class_end_date`, `reg_expiry_date`, `venue`, `class_status` (8 階段狀態), `admin_remarks` |
-| **`Registration`** | `student` | 學生的志願報名、測試、付款與錄取紀錄 | `id` (PK), `registration_no` (唯一), `user` (FK -> User, 可為空以記錄測試未通過訪客), `course_class` (FK -> CourseClass, `PROTECT`), `choice` (`1` 或 `2`), `email`, `hkid` (加密), `hkid_hash` (查重索引), `class_student_no`, `test_passed`, `course_fee`, `pay_amount`, `pay_by`, `payment_date`, `payment_status`, `registration_date`, `class_offered_at`, `offer_expires_at`, `status` (8 大狀態), `dropped_reason` |
+| **`Registration`** | `student` | 學生的志願報名、測試、付款與錄取紀錄 | `id` (PK), `registration_no` (唯一), `user` (FK -> User, `CASCADE`), `course_class` (FK -> CourseClass, `PROTECT`), `choice` (`1` 或 `2`), `email`, `hkid` (加密), `hkid_hash` (查重索引), `class_student_no`, `test_status` (`N/A` / `PENDING_TEST` / `PASSED` / `FAILED`), `course_fee`, `pay_amount`, `pay_by`, `payment_date`, `payment_status`, `registration_date`, `class_offered_at`, `offer_expires_at`, `status` (`PENDING_TEST` / `TEST_FAILED` / `PENDING` / `OFFERED` / `ACCEPTED` / `DECLINED` / `DROPPED` / `COMPLETED`), `dropped_reason` |
 | **`Notification`** | `student` | 學生站內即時訊息通知 | `id` (PK), `recipient` (FK -> User, `CASCADE`), `message`, `is_read`, `created_at` |
 | **`Announcement`** | `pages` | 系統首頁與最新消息公告 | `id` (PK), `title`, `content`, `published_at`, `is_active`, `author` (FK -> User, `SET_NULL`) |
-
 
 ---
 ## 全站頁面與內容規劃 (Pages & Content Specification)
@@ -541,27 +548,26 @@ flowchart TD
 * **報名指南與常見問題頁 (How It Works & FAQ Page)**：圖文說明薪金級別學費減免標準、雙志願先確認先得機制及退學限制規則。
 * **聯絡我們與學校加盟頁 (Contact & Partnership Page)**：提供查詢與新學校加盟申請表單，提交後自動觸發電郵通知 ERB Admin。
 
-### 2. 報名與交易漏斗區 (Registration & Payment Funnel)
+### 2. 報名與測試中心區 (Registration & Test Hub)
 * **申請須知與志願選擇頁 (Application Information & Choice Selection Page)**：報名第一步，說明報名條款並透過 HTMX 課程類別連動選單，讓申請人挑選第一志願與第二志願（第二志願可留空）。
-* **個人資料與入息申報頁 (Registration Page)**：報名第二步，顯示已選班別代碼與名稱卡片，要求填寫個人資料（含 HKID、中英文姓名、電郵、地址等）及申報薪金級別（`salary_range`），系統同步進行 HKID 與 Email 衝突核對、歷史黑名單檢查及應繳學費計算。
-* **課程入學測試頁 (Course Admission Test Page)**：線上模擬入學測驗頁面（Dummy Test）；通過後方可繼續報名，若未通過則記錄 `TEST_FAILED` 並永久禁止再次報名該班別。
-* **學費結算摘要頁 (Payment Page)**：針對需繳費（`course_fee > 0`）的申請人，展示入息減免後的應繳金額明細、付款方式選擇及前往結帳按鈕（全額豁免者自動跳過此頁）。
-* **第三方付款閘道頁 (Payment Gateway Page)**：模擬／串接外部安全付款介面處理線上交易；若付款失敗或取消，系統仍保留帳號與 `PENDING_PAYMENT` 狀態供日後補繳。
-* **報名成功提示頁／視窗 (Registration Success Page / Modal)**：完成報名（免繳費或已付款）後顯示確認訊息，提示系統已發送確認電郵（若為新訪客則提示查收初始臨時密碼）。
+* **個人資料申報與自動開戶頁 (Registration Page)**：報名第二步，顯示已選班別代碼與名稱卡片，要求填寫個人資料（含 HKID、中英文姓名、電郵、地址等）及申報薪金級別（`salary_range`）。提交後系統同步核對黑名單、計算應繳學費、寫入 `Registration` 紀錄，並為新訪客自動建立 `User` 與 `Student` 檔案（寄發含臨時密碼之確認信）。
+* **測試中心頁面 (Test Hub Page)**：提交報名表後進入的專屬測驗分流頁，列出第 1 與第 2 志願的測驗狀態（獲豁免者 `N/A` 直接進入 `PENDING` 排隊），支援逐一選擇志願開始測驗，或點擊「取消」稍後登入主控台再補考。
+* **課程入學測試頁 (Course Admission Test Page)**：線上模擬入學測驗頁面（Dummy Test）；通過者標記 `test_status = PASSED` 並轉為 `PENDING` 正式進入排隊隊列後導回主控台；未通過者記錄 `test_status = FAILED`、`status = TEST_FAILED` 並永久禁止再次報名該班別。
 
 ### 3. 帳號認證與學生工作區 (Auth & Student Workspace)
 * **系統登入頁 (User Login Page for Dashboard)**：統一登入入口，供學生及學校代表輸入電郵與密碼進入各自的工作區。
 * **首次登入強制重設密碼頁 (Force Password Reset Page)**：系統自動開戶並發送臨時密碼的學生，首次登入時必須先設定新密碼方可進入主控台。
 * **學生個人主控台 (Student Dashboard)**：透過 HTMX 側邊欄切換多個核心功能模組：
-  * **申請狀態與確認**：查看進行中志願及班別狀態（Pending / Opened / Rejected），支援在 `PENDING_PAYMENT` 狀態點擊重新付款、在 `PENDING` 階段主動退出，以及收到確認信後點擊「確認學額（先確認先得）」。
+  * **申請狀態與錄取確認 (Pay & Confirm)**：查看進行中志願及班別狀態；待測驗紀錄（`PENDING_TEST`）顯示 **「進行測試 (Take Test)」** 按鈕供補考；排隊中紀錄（`PENDING`）支援主動退出；收到預留名額通知（`OFFERED`）時顯示 **「繳費並確認 (Pay & Confirm)」** 按鈕（需繳費者導向該班別 Payment Gateway 付款後自動確認為 `ACCEPTED`，全額豁免者則彈出二次確認視窗 Double Confirmation Modal）。
   * **已入讀課程**：查看已成功確認入讀（`ACCEPTED`）的班別詳情、班內學號（`class_student_no`）及開課資訊。
   * **願望清單與站內通知**：管理透過 HTMX 收藏的班別，並查看錄取通知與系統訊息。
   * **歷史報名紀錄**：查閱過往已完成、已取消或退學原因（`dropped_reason`）。
-* **個人資料設定頁 (User Profile Settings Page)**：供已登入用戶更新個人聯絡資料、薪金級別及修改密碼。
+* **個人資料設定頁 (User Profile Settings Page)**：供已登入用戶檢視個人帳號與身份資訊（電郵與 HKID 為唯讀不可修改），並更新聯絡電話、通訊地址、就業與薪金級別（`salary_range`）及修改登入密碼。
 
 ### 4. 校方與系統管理後台 (School & Admin Panels)
 * **學校行政主控台 (School Admin / Representative Page)**：供學校代表管理所屬學校的開班業務，包括提交新開班申請、編輯尚在待審批（`PENDING_APPROVAL`）的班別、在人數達標（`READY_FOR_CONFIRMATION`）時手動核准發送確認信、查看各班確認學生名單與統計數據。
 * **ERB 課程與行政管理後台 (Class & ERB Admin Page)**：基於 Django Admin 建構的總管理後台，供 ERB Admin 管理基礎課程（`Course`）、合作學校（`School`）、發佈最新消息（`Announcement`）、審批新開班申請（核准後自動生成 12 碼 `class_code`），以及在拒絕或更改班別狀態時填寫原因日誌（`admin_remarks`）。
+
 
 ---
 ## 未來擴充與企業級架構演進 (Future Enhancements & Roadmap)
@@ -584,5 +590,4 @@ flowchart TD
 
 ### 3. 資訊安全與私隱保護強化 (Security & Data Protection)
 * **全站與內部通訊加密 (End-to-End HTTPS / TLS Encryption)**：強制全站採用 HTTPS 協定，並確保應用伺服器與資料庫伺服器之間的內部連線亦透過 SSL/TLS 加密傳輸，防止中間人攻擊與竊聽。
-* **資料庫欄位級別加密 (Field-Level Data Encryption)**：針對學生的敏感個人及財務私隱資料（如香港身份證號碼、入息與就業狀況等），在寫入資料庫前進行欄位級別加密（Field-Level Encryption），確保即使資料庫檔案外洩亦無法直接讀取明文。
 * **嚴格身份驗證與權限控管 (Authentication & RBAC Authorization)**：強化學生、學校代表及系統管理員的登入驗證機制（如導入多因素驗證 MFA 與更細緻的角色權限控制 RBAC），確保各級用戶僅能存取其授權範圍內的資源。
