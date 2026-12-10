@@ -1,0 +1,12 @@
+id,class_code,class_name,teacher,min_students,max_students,class_start_date,class_end_date,reg_expiry_date,venue,class_status,admin_remarks,course_code,school_code
+1,CTKW290DS011,Python網站框架開發助理證書,Wai Lung,16,26,2026/10/26,2026/12/30,2026/10/23,港專觀塘教學中心,Opened,,IT001,VTLC
+2,CTKW298DS012,Python初級數據分析員證書,Wong Sir,16,26,2027/01/04,2027/03/05,2026/12/31,港專觀塘教學中心,Pending,,IT002,CTKW
+3,VTLC357DS005,Python初級數據分析員證書,Lee Sir,16,26,2027/02/15,2027/04/28,2027/02/12,匯縱專業發展中心(荔枝角),Pending,,IT002,VTLC
+4,VTMO366DS007,咖啡調製員基礎證書,Lung Sir,15,30,2027/02/18,2027/03/31,2027/02/17,匯縱專業發展中心(馬鞍山),Pending,,DE001,VTMO
+5,CTKW318DS008,咖啡調製員基礎證書,Chan Sir,15,30,2027/01/04,2027/01/25,2027/01/03,港專觀塘教學中心,Pending,,DE001,CTKW
+6,CTJD069EG006,常用英語詞彙應用III基礎證書（兼讀制）,Miss Lee,16,28,2027/01/04,2027/03/05,2027/01/03,港專佐敦教學中心,Opened,,LA001,CTJD
+7,CTKW544ES007,虛擬製作（虛擬場景動畫製作技巧）證書（兼讀制）,Miss Chan,10,15,2027/01/04,2027/05/17,2027/01/03,港專觀塘教學中心,Pending,,CM001,CTKW
+8,CTCH066ES004,LCCI Level 1簿記考試備試基礎證書（兼讀制）,Miss Lee,12,24,2027/01/04,2027/04/12,2027/01/03,港專長沙灣教學中心,Pending,,BU001,CTCH
+9,CTJD379ES001,網上商業（中國數碼營銷）基礎證書（兼讀制）,Chan Sir,12,25,2027/01/04,2027/03/15,2027/01/03,港專佐敦教學中心,Pending,New Course,BU002,CTJD
+10,VTLC355DS005,Python網站框架開發助理證書,Lee Sir,16,26,2027/02/15,2027/04/28,2027/02/14,匯縱專業發展中心(荔枝角),Pending,,IT001,VTLC
+11,CTCH378EG002,職業英語（商業電郵寫作）證書（兼讀制）,Yeung Sir,14,28,2026/12/11,2027/04/30,2026/12/09,港專長沙灣教學中心,Opened,,LA002,CTCH

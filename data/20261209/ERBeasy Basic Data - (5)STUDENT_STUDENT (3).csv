@@ -1,0 +1,22 @@
+id,student_no,english_name,chinese_name,hkid,hkid_hash,sex,mobile,residential_address,corresponding_adddress,employment_status,salary_range,user_id
+1,,APPLICANT 1,申請人 1,A001121(1),5678 1234 1001,M,9888 0001,HK Address 1,same,Part-time employed,above 23500,10
+2,,APPLICANT 2,申請人 2,B001121(2),5678 1234 1002,M,9888 0002,HK Address 2,same,Full-time employed,15000 to 23500,11
+3,,APPLICANT 3,申請人 3,C001121(3),5678 1234 1003,F,9888 0003,HK Address 3,same,Self-employed,15000 to 23500,12
+4,,APPLICANT 4,申請人 4,D001121(4),5678 1234 1004,M,9888 0004,HK Address 4,same,Part-time employed,above 23500,13
+5,,APPLICANT 5,申請人 5,E001121(5),5678 1234 1005,M,9888 0005,HK Address 5,same,Full-time employed,above 23500,14
+6,CTKW290DS011001,STUDENT 1,學生 1,G001121(7),5678 1234 0001,M,9876 0001,KL Address 1,same,Unemployed / Non-engaged,below 15000,15
+7,CTKW290DS011002,STUDENT 2,學生 2,H001121(8),5678 1234 0002,M,9876 0002,KL Address 2,same,Unemployed / Non-engaged,below 15000,16
+8,CTKW290DS011003,STUDENT 3,學生 3,I001121(9),5678 1234 0003,M,9876 0003,KL Address 3,same,Unemployed / Non-engaged,below 15000,17
+9,CTKW290DS011004,STUDENT 4,學生 4,J001121(1),5678 1234 0004,F,9876 0004,KL Address 4,same,Unemployed / Non-engaged,below 15000,18
+10,CTKW290DS011005,STUDENT 5,學生 5,K001121(2),5678 1234 0005,M,9876 0005,KL Address 5,same,Unemployed / Non-engaged,below 15000,19
+11,CTKW290DS011006,STUDENT 6,學生 6,L001121(3),5678 1234 0006,M,9876 0006,KL Address 6,same,Unemployed / Non-engaged,below 15000,20
+12,CTKW290DS011007,STUDENT 7,學生 7,M001121(4),5678 1234 0007,M,9876 0007,KL Address 7,same,Unemployed / Non-engaged,below 15000,21
+13,CTKW290DS011008,STUDENT 8,學生 8,N001121(5),5678 1234 0008,M,9876 0008,KL Address 8,same,Unemployed / Non-engaged,below 15000,22
+14,CTKW290DS011009,STUDENT 9,學生 9,P001121(6),5678 1234 0009,M,9876 0009,KL Address 9,same,Unemployed / Non-engaged,below 15000,23
+15,CTKW290DS011010,STUDENT 10,學生 10,Q001121(7),5678 1234 0010,M,9876 0010,KL Address 10,same,Unemployed / Non-engaged,below 15000,24
+16,CTKW290DS011011,STUDENT 11,學生 11,R001121(8),5678 1234 0011,F,9876 0011,KL Address 11,same,Unemployed / Non-engaged,below 15000,25
+17,CTKW290DS011012,STUDENT 12,學生 12,S001121(9),5678 1234 0012,M,9876 0012,KL Address 12,same,Unemployed / Non-engaged,below 15000,26
+18,CTKW290DS011013,STUDENT 13,學生 13,T001121(1),5678 1234 0013,M,9876 0013,KL Address 13,same,Unemployed / Non-engaged,below 15000,27
+19,CTKW290DS011014,STUDENT 14,學生 14,U001121(2),5678 1234 0014,M,9876 0014,KL Address 14,same,Unemployed / Non-engaged,below 15000,28
+20,CTKW290DS011015,STUDENT 15,學生 15,W001121(3),5678 1234 0015,M,9876 0015,KL Address 15,same,Unemployed / Non-engaged,below 15000,29
+21,CTCH378EG002002,STUDENT 16,學生 16,Z001121(1),5678 1234 0016,M,9876 0016,KL Address 16,same,Full-time employed,above 23500,30
