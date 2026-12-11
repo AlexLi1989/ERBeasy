@@ -35,11 +35,17 @@ def index(request):
 
 
 def news(request):
-    paginator = Paginator(Announcement.objects.filter(is_active=True), 10)
+    # Michael add announcements
+    announcements = Announcement.objects.filter(is_active=True).order_by("-published_at")
+    ## org ## paginator = Paginator(Announcement.objects.filter(is_active=True), 10)
+    # Michael modify paginator
+    paginator = Paginator(Announcement.objects.filter(is_active=True).order_by("-published_at"), 6)
     return render(
         request,
         "pages/news.html",
-        {"page_obj": paginator.get_page(request.GET.get("page"))},
+        {"page_obj": paginator.get_page(request.GET.get("page")),
+        "announcements": announcements,
+        },
     )
 
 
