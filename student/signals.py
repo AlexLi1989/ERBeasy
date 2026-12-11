@@ -11,7 +11,7 @@ from .emails import send_class_approval_request_email, send_student_confirmation
 from .models import Registration
 
 
-# signal trigger for auto notification to school admin when class met min pending students
+# signal trigger for auto notification to school admin when class met min pending students, or auto offering to new pending student if already recruiting
 @receiver(pre_save, sender=Registration)
 def registration_old_status(sender, instance, **kwargs):
     if instance.pk:
@@ -58,6 +58,51 @@ def registration_met_min_req_handler(sender, instance, created, **kwargs):
                         school_admin.user_name,
                         class_label,
                         course_name,
+                    )
+        elif course_class and course_class.class_status in [
+            "SENDING_CONFIRMATIONS",
+            "OPEN_AVAILABLE",
+        ]:
+            occupied_count = Registration.objects.filter(
+                class_code=course_class.class_code, status__in=["ACCEPTED", "OFFERED"]
+            ).count()
+            class_max_student = course_class.max_students
+            if occupied_count < class_max_student:
+                next_in_line = (
+                    Registration.objects.filter(
+                        class_code=instance.class_code, status="PENDING"
+                    )
+                    .select_related("user")
+                    .order_by("choice", "registration_date")
+                    .first()
+                )
+                if next_in_line:
+                    now = timezone.now()
+                    expires_at = now + timedelta(days=2)
+                    next_in_line.status = "OFFERED"
+                    next_in_line.class_offered_at = now
+                    next_in_line.offer_expires_at = expires_at
+                    deadline_str = timezone.localtime(expires_at).strftime(
+                        "%d %b %Y, %I:%M %p"
+                    )
+                    next_in_line.save(
+                        update_fields=["status", "class_offered_at", "offer_expires_at"]
+                    )
+                    course_name = course_class.course.course_name
+                    class_name = course_class.class_name
+                    Notification.objects.create(
+                        recipient=next_in_line.user,
+                        message=(
+                            f"You have received an offer for {course_name} ({class_name}). "
+                            f"Please log in to your Dashboard and click Pay & Confirm before {deadline_str} to secure your place."
+                        ),
+                    )
+                    send_student_confirmation_email(
+                        next_in_line.user.email,
+                        next_in_line.user.user_name,
+                        course_name,
+                        class_name,
+                        deadline_str,
                     )
 
 
