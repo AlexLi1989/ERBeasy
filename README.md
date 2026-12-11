@@ -187,7 +187,7 @@ erDiagram
         string school_code PK "max_length=4, uppercase, e.g. HKCT"
         string school_name UK "max_length=200, unique"
         string phone_no "max_length=20"
-        string school_address "max_length=255"
+        string school_address "text"
         boolean is_active "default=True"
     }
 
@@ -283,7 +283,7 @@ erDiagram
     NOTIFICATION {
         int id PK
         int recipient_id FK "on_delete=CASCADE"
-        string message "max_length=255"
+        string message "text"
         boolean is_read "default=False"
         datetime created_at "auto_now_add=True"
     }
