@@ -1,5 +1,8 @@
 from django.urls import path
 
-app_name = "pages"
+from . import views
 
-urlpatterns = []
+app_name = "student"
+urlpatterns = [
+    path("dashboard/", views.dashboard, name="dashboard"),
+]

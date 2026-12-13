@@ -24,6 +24,7 @@ from django.urls import include, path
 urlpatterns = (
     [
         path("", include("pages.urls", namespace="pages")),
+        path("accounts/", include("accounts.urls", namespace="accounts")),
         path("courses/", include("courses.urls", namespace="courses")),
         path("schools/", include("school.urls", namespace="school")),
         path("admin/", admin.site.urls),
