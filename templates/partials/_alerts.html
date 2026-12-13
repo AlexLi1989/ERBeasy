@@ -1,19 +1,29 @@
 {% if messages %}
-{% for message in messages %}
-<div class="container" id="message">
-  <div class="alert alert-dismissible text-center alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">
-    <button class="btn-close" type="button" data-bs-dismiss="alert">
-      <span aria-hidden="true"></span>
-    </button>
-    <Strong>
-      {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
-      Error:
-      {% else %}
-      {{message.tags | title}}
-      {% endif %}
-    </Strong>
-    {{message}}
+  <div class="container mt-3" id="alert-container">
+    {% for message in messages %}
+      <div class="alert alert-dismissible fade show text-center alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <strong>
+          {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
+            Error:
+          {% else %}
+            {{ message.tags|title }}:
+          {% endif %}
+        </strong>
+        {{ message }}
+      </div>
+    {% endfor %}
   </div>
-</div>
-{% endfor %}
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const alerts = document.querySelectorAll("#alert-container .alert");
+      alerts.forEach(function (alertEl) {
+        setTimeout(function () {
+          const bsAlert = bootstrap.Alert.getOrCreateInstance(alertEl);
+          bsAlert.close();
+        }, 4000);
+      });
+    });
+  </script>
 {% endif %}

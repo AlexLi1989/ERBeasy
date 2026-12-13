@@ -26,4 +26,5 @@ urlpatterns = [
         views.confirm_offer_with_payment,
         name="confirm_offer_with_payment",
     ),
+    path("dashboard/edit_profile/", views.edit_profile, name="edit_profile"),
 ]

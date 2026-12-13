@@ -1,12 +1,17 @@
-from django.contrib import messages
+from decimal import Decimal
+
+from django.contrib import auth, messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from accounts.views import _redirect_by_role
 from courses.models import CourseClass
 
-from .models import Notification, Registration
+from .models import Notification, Registration, Student
 
 
 # Create your views here.
@@ -14,24 +19,38 @@ from .models import Notification, Registration
 def dashboard(request):
     if request.user.user_type != "STUDENT" or request.user.must_change_password:
         return _redirect_by_role(request.user)
-    registrations = list(Registration.objects.filter(user=request.user))
+
+    registrations = list(
+        Registration.objects.filter(user=request.user).order_by("-registration_date")
+    )
     class_codes = [r.class_code for r in registrations]
     course_classes = CourseClass.objects.select_related("course", "school").filter(
         class_code__in=class_codes
     )
     class_dict = {c.class_code: c for c in course_classes}
+
+    active_registrations = []
+    enrolled_registrations = []
+    history_registrations = []
+
     for registration in registrations:
         registration.course_class = class_dict.get(registration.class_code)
         if registration.status in {"PENDING_TEST", "PENDING", "OFFERED"}:
-            registration.tag = "active_registration"
-        elif registration.status in {"TEST_FAILED", "DECLINED", "DROPPED", "COMPLETED"}:
-            registration.tag = "history_registration"
+            active_registrations.append(registration)
         elif registration.status == "ACCEPTED":
-            registration.tag = "enrolled_registration"
+            enrolled_registrations.append(registration)
+        elif registration.status in {"TEST_FAILED", "DECLINED", "DROPPED", "COMPLETED"}:
+            history_registrations.append(registration)
+
     saved_classes = request.user.saved_classes.select_related("course", "school").all()
-    notifications = Notification.objects.filter(recipient=request.user)
+    notifications = Notification.objects.filter(recipient=request.user).order_by(
+        "-created_at"
+    )
+
     context = {
-        "registrations": registrations,
+        "active_registrations": active_registrations,
+        "enrolled_registrations": enrolled_registrations,
+        "history_registrations": history_registrations,
         "saved_classes": saved_classes,
         "notifications": notifications,
     }
@@ -149,3 +168,109 @@ def confirm_offer_with_payment(request, registration_id):
 
     else:
         return redirect("student:dashboard")
+
+
+@login_required
+def edit_profile(request):
+    if request.user.user_type != "STUDENT" or request.user.must_change_password:
+        return _redirect_by_role(request.user)
+    student = get_object_or_404(Student, user=request.user)
+    context = {
+        "student": student,
+        "sex_choices": Student.Sex.choices,
+        "employment_choices": Student.EmploymentStatus.choices,
+        "salary_choices": Student.SalaryRange.choices,
+    }
+    if request.method == "POST":
+        # differentiate by input "action"
+        action = request.POST.get("action")
+        #  personal profile
+        if action == "edit_profile":
+            mobile = request.POST["mobile"].strip()
+            residential_address = request.POST["residential_address"].strip()
+            corresponding_address = (
+                request.POST.get("corresponding_address", "").strip() or None
+            )
+            employment_status = request.POST["employment_status"]
+            salary_range = request.POST["salary_range"]
+            with transaction.atomic():
+                user = request.user
+                user.contact_no = mobile
+                user.save(update_fields=["contact_no"])
+                student.mobile = mobile
+                student.residential_address = residential_address
+                student.corresponding_address = corresponding_address
+                student.employment_status = employment_status
+                # in case if student changed salary range
+                old_salary_range = student.salary_range
+                student.salary_range = salary_range
+                if old_salary_range != salary_range:
+                    registrations = list(
+                        Registration.objects.filter(
+                            user=request.user,
+                            status__in=[
+                                "PENDING_TEST",
+                                "PENDING",
+                                "OFFERED",
+                            ],
+                        ).exclude(payment_status="PAID")
+                    )
+                    class_codes = [r.class_code for r in registrations]
+                    course_classes = CourseClass.objects.select_related(
+                        "course"
+                    ).filter(class_code__in=class_codes)
+                    class_dict = {c.class_code: c for c in course_classes}
+                    for registration in registrations:
+                        registration.course_class = class_dict.get(
+                            registration.class_code
+                        )
+                        if registration.course_class:
+                            if salary_range == "HIGH":
+                                registration.course_fee = (
+                                    registration.course_class.course.course_fee
+                                )
+                            elif salary_range == "MIDDLE":
+                                registration.course_fee = registration.course_class.course.course_subsidize_fee
+                            elif salary_range == "LOW":
+                                registration.course_fee = Decimal("0.00")
+                            registration.save(update_fields=["course_fee"])
+
+                student.save(
+                    update_fields=[
+                        "mobile",
+                        "residential_address",
+                        "corresponding_address",
+                        "employment_status",
+                        "salary_range",
+                    ]
+                )
+                messages.success(request, "Profile updated successfully!")
+                return redirect("student:dashboard")
+        # change password
+        elif action == "change_password":
+            old_password = request.POST["old_password"]
+            new_password = request.POST["new_password"]
+            confirm_password = request.POST["confirm_password"]
+            user = request.user
+            if not user.check_password(old_password):
+                messages.error(request, "Current password is incorrect!")
+                return render(request, "student/edit_profile.html", context)
+            if new_password != confirm_password:
+                messages.error(request, "Confirm password does not match!")
+                return render(request, "student/edit_profile.html", context)
+            try:
+                validate_password(new_password, user=user)
+            except ValidationError as e:
+                for error in e.messages:
+                    messages.error(request, error)
+                return render(request, "student/edit_profile.html", context)
+            user.set_password(new_password)
+            user.save(update_fields=["password"])
+            auth.update_session_auth_hash(request, user)
+
+            messages.success(request, "Password changed successfully!")
+            return redirect("student:dashboard")
+        else:
+            return redirect("student:edit_profile")
+    else:
+        return render(request, "student/edit_profile.html", context)

@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<section id="student-dashboard" class="py-5">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center bg-dark text-white p-4 rounded shadow-sm mb-4">
+      <div>
+        <h3 class="mb-1"><i class="fas fa-user-graduate me-2"></i> Welcome, {{ user.user_name }}</h3>
+        <p class="text-light mb-0 small">
+          <i class="fas fa-envelope me-1"></i> {{ user.email }}
+          {% if user.student_profile.student_no %}
+            <span class="ms-3"><i class="fas fa-id-badge me-1"></i> Student No: <strong>{{ user.student_profile.student_no }}</strong></span>
+          {% endif %}
+        </p>
+      </div>
+      <div class="mt-3 mt-md-0">
+        <a href="{% url 'student:edit_profile' %}" class="btn btn-outline-light btn-sm">
+          <i class="fas fa-user-edit me-1"></i> Edit Profile & Password
+        </a>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm mb-4">
+          <div class="card-header bg-dark text-white py-3">
+            <h5 class="mb-0"><i class="fas fa-clipboard-list me-2"></i> My Registrations</h5>
+          </div>
+          <div class="card-body p-4">
+            <ul class="nav nav-tabs mb-4" id="registrationTabs">
+              <li class="nav-item">
+                <button class="nav-link active fw-bold text-dark" id="active-tab" data-bs-toggle="tab" data-bs-target="#active-pane" type="button">
+                  <i class="fas fa-clock text-warning me-1"></i> Active ({{ active_registrations|length }})
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link fw-bold text-dark" id="enrolled-tab" data-bs-toggle="tab" data-bs-target="#enrolled-pane" type="button">
+                  <i class="fas fa-check-circle text-success me-1"></i> Enrolled ({{ enrolled_registrations|length }})
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link fw-bold text-dark" id="history-tab" data-bs-toggle="tab" data-bs-target="#history-pane" type="button">
+                  <i class="fas fa-history text-secondary me-1"></i> History ({{ history_registrations|length }})
+                </button>
+              </li>
+            </ul>
+
+            <div class="tab-content" id="registrationTabsContent">
+              <div class="tab-pane fade show active" id="active-pane">
+                {% for reg in active_registrations %}
+                  <div class="border rounded p-3 mb-3 {% if reg.status == 'OFFERED' %}border-danger bg-light{% endif %}">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                      <div>
+                        <span class="badge bg-secondary mb-1">Choice #{{ reg.choice }}</span>
+                        <span class="badge bg-dark mb-1">{{ reg.class_code }}</span>
+                        <h5 class="mb-1">
+                          {{ reg.course_class.course.course_name|default:reg.class_code }}
+                          {% if reg.course_class.class_name %}
+                            <small class="text-muted">({{ reg.course_class.class_name }})</small>
+                          {% endif %}
+                        </h5>
+                        <p class="text-muted small mb-0">
+                          <i class="fas fa-school me-1"></i> {{ reg.course_class.school.school_name|default:"Partner Institution" }}
+                          {% if reg.course_class.class_start_date %}
+                            <span class="ms-2"><i class="fas fa-calendar-alt me-1"></i> Starts: {{ reg.course_class.class_start_date|date:"d M Y" }}</span>
+                          {% endif %}
+                        </p>
+                      </div>
+                      <div class="text-end">
+                        {% if reg.status == "OFFERED" %}
+                          <span class="badge bg-danger fs-6">OFFERED</span>
+                        {% elif reg.status == "PENDING_TEST" %}
+                          <span class="badge bg-info text-dark">PENDING TEST</span>
+                          <div class="mt-2">
+                            <a href="#" class="btn btn-primary btn-sm">
+                              <i class="fas fa-pen-alt me-1"></i> Take Test
+                            </a>
+                          </div>
+                        {% else %}
+                          <span class="badge bg-warning text-dark">PENDING</span>
+                        {% endif %}
+                        <div class="fw-bold mt-1">
+                          {% if reg.course_fee == 0 %}
+                            <span class="text-success">Free</span>
+                          {% else %}
+                            HK${{ reg.course_fee|intcomma }}
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+
+                    {% if reg.status == "OFFERED" %}
+                      <div class="alert alert-warning py-2 px-3 small mb-3">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        <strong>Action Required:</strong> Offer expires on <strong>{{ reg.offer_expires_at|date:"d M Y, h:i A" }}</strong>.
+                      </div>
+                      <div class="d-flex flex-wrap gap-2">
+                        {% if reg.course_fee == 0 %}
+                          <button
+                            type="button"
+                            class="btn btn-success btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#confirmActionModal"
+                            data-action-url="{% url 'student:confirm_offer_no_payment' reg.id %}"
+                            data-modal-title="Confirm Class Offer"
+                            data-modal-message="Confirm enrollment in {{ reg.course_class.course.course_name|default:reg.class_code }}? Note: Accepting this offer will automatically drop your other pending applications."
+                            data-btn-text="Yes, Confirm Enrollment"
+                            data-btn-class="btn-success"
+                          >
+                            <i class="fas fa-check me-1"></i> Confirm Offer
+                          </button>
+                        {% else %}
+                          <form action="{% url 'student:confirm_offer_with_payment' reg.id %}" method="POST">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">
+                              <i class="fas fa-credit-card me-1"></i> Pay & Confirm (HK${{ reg.course_fee|intcomma }})
+                            </button>
+                          </form>
+                        {% endif %}
+
+                        <button
+                          type="button"
+                          class="btn btn-outline-secondary btn-sm"
+                          data-bs-toggle="modal"
+                          data-bs-target="#confirmActionModal"
+                          data-action-url="{% url 'student:decline_offer' reg.id %}"
+                          data-modal-title="Decline Course Offer"
+                          data-modal-message="Are you sure you want to decline the offer for {{ reg.course_class.course.course_name|default:reg.class_code }}? Your spot will be released to the next student."
+                          data-btn-text="Yes, Decline Offer"
+                          data-btn-class="btn-danger"
+                        >
+                          <i class="fas fa-times me-1"></i> Decline Offer
+                        </button>
+                      </div>
+
+                    {% elif reg.status == "PENDING" %}
+                      <div class="mt-2 pt-2 border-top text-end">
+                        <button
+                          type="button"
+                          class="btn btn-outline-danger btn-sm"
+                          data-bs-toggle="modal"
+                          data-bs-target="#confirmActionModal"
+                          data-action-url="{% url 'student:drop_registration' reg.id %}"
+                          data-modal-title="Drop Registration"
+                          data-modal-message="Are you sure you want to drop your registration for {{ reg.course_class.course.course_name|default:reg.class_code }}?"
+                          data-btn-text="Yes, Drop Registration"
+                          data-btn-class="btn-danger"
+                        >
+                          <i class="fas fa-trash-alt me-1"></i> Drop Registration
+                        </button>
+                      </div>
+                    {% endif %}
+                  </div>
+                {% empty %}
+                  <p class="text-muted text-center py-3 mb-0">No active registrations found.</p>
+                {% endfor %}
+              </div>
+              <div class="tab-pane fade" id="enrolled-pane">
+                {% for reg in enrolled_registrations %}
+                  <div class="border border-success rounded p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div>
+                        <span class="badge bg-success mb-1">ENROLLED</span>
+                        {% if reg.class_student_no %}
+                          <span class="badge bg-dark mb-1">Class ID: {{ reg.class_student_no }}</span>
+                        {% endif %}
+                        <h5 class="mb-1">
+                          {{ reg.course_class.course.course_name|default:reg.class_code }}
+                          {% if reg.course_class.class_name %}
+                            <small class="text-muted">({{ reg.course_class.class_name }})</small>
+                          {% endif %}
+                        </h5>
+                        <p class="text-muted small mb-0">
+                          <i class="fas fa-school me-1"></i> {{ reg.course_class.school.school_name|default:"Partner Institution" }}
+                          {% if reg.course_class.class_start_date %}
+                            <span class="ms-2"><i class="fas fa-calendar-check me-1"></i> Start Date: {{ reg.course_class.class_start_date|date:"d M Y" }}</span>
+                          {% endif %}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                {% empty %}
+                  <p class="text-muted text-center py-3 mb-0">You have not enrolled in any classes yet.</p>
+                {% endfor %}
+              </div>
+              <div class="tab-pane fade" id="history-pane">
+                {% for reg in history_registrations %}
+                  <div class="border rounded p-3 mb-3 bg-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div>
+                        <h6 class="mb-1">
+                          {{ reg.course_class.course.course_name|default:reg.class_code }}
+                          <small class="text-muted">({{ reg.class_code }})</small>
+                        </h6>
+                        {% if reg.dropped_reason %}
+                          <p class="text-muted small mb-0">Reason: {{ reg.dropped_reason }}</p>
+                        {% endif %}
+                      </div>
+                      <div>
+                        {% if reg.status == "COMPLETED" %}
+                          <span class="badge bg-primary">COMPLETED</span>
+                        {% else %}
+                          <span class="badge bg-secondary">{{ reg.status }}</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                {% empty %}
+                  <p class="text-muted text-center py-3 mb-0">No historical records.</p>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card shadow-sm">
+          <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-bookmark me-2"></i> Saved Classes</h5>
+            <a href="{% url 'courses:list' %}" class="btn btn-outline-light btn-sm">Browse More</a>
+          </div>
+          <div class="card-body p-4">
+            {% if saved_classes %}
+              <div class="list-group list-group-flush">
+                {% for cls in saved_classes %}
+                  <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                      <span class="badge bg-secondary me-1">{{ cls.class_code }}</span>
+                      <strong>{{ cls.course.course_name }}</strong>
+                      {% if cls.class_name %}<small class="text-muted">({{ cls.class_name }})</small>{% endif %}
+                      <div class="text-muted small mt-1">
+                        <i class="fas fa-school me-1"></i> {{ cls.school.school_name }}
+                        {% if cls.class_start_date %}
+                          <span class="ms-2"><i class="fas fa-calendar-alt me-1"></i> {{ cls.class_start_date|date:"d M Y" }}</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                    <div class="text-end">
+                      <span class="badge bg-info text-dark d-block mb-1">{{ cls.class_status }}</span>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted text-center py-3 mb-0">You haven't saved any classes yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card shadow-sm">
+          <div class="card-header bg-dark text-white py-3">
+            <h5 class="mb-0"><i class="fas fa-bell me-2"></i> Notifications</h5>
+          </div>
+          <div class="card-body p-3" style="max-height: 600px; overflow-y: auto;">
+            {% if notifications %}
+              {% for notification in notifications %}
+                <div class="border-bottom pb-3 mb-3 {% if not notification.is_read %}bg-light p-2 rounded border-start border-danger border-3{% endif %}">
+                  <p class="small mb-1">{{ notification.message }}</p>
+                  <small class="text-muted">
+                    <i class="far fa-clock me-1"></i> {{ notification.created_at|timesince }} ago
+                  </small>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="text-muted text-center py-3 mb-0">No notifications yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title" id="confirmActionModalLabel">Confirm Action</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p id="confirmActionMessage" class="mb-0"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <form id="confirmActionForm" method="POST" action="">
+            {% csrf_token %}
+            <button type="submit" id="confirmActionSubmitBtn" class="btn btn-sm">Confirm</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const confirmModal = document.getElementById("confirmActionModal");
+    if (confirmModal) {
+      confirmModal.addEventListener("show.bs.modal", function (event) {
+        const button = event.relatedTarget;
+        confirmModal.querySelector("#confirmActionModalLabel").textContent = button.getAttribute("data-modal-title");
+        confirmModal.querySelector("#confirmActionMessage").textContent = button.getAttribute("data-modal-message");
+
+        const submitBtn = confirmModal.querySelector("#confirmActionSubmitBtn");
+        submitBtn.textContent = button.getAttribute("data-btn-text");
+        submitBtn.className = "btn btn-sm " + (button.getAttribute("data-btn-class") || "btn-danger");
+
+        confirmModal.querySelector("#confirmActionForm").setAttribute("action", button.getAttribute("data-action-url"));
+      });
+    }
+  });
+</script>
+{% endblock %}
