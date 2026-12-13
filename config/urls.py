@@ -27,6 +27,7 @@ urlpatterns = (
         path("accounts/", include("accounts.urls", namespace="accounts")),
         path("courses/", include("courses.urls", namespace="courses")),
         path("schools/", include("school.urls", namespace="school")),
+        path("student/", include("student.urls")),
         path("admin/", admin.site.urls),
     ]
     + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

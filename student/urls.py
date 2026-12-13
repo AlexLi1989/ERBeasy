@@ -3,6 +3,27 @@ from django.urls import path
 from . import views
 
 app_name = "student"
+
 urlpatterns = [
     path("dashboard/", views.dashboard, name="dashboard"),
+    path(
+        "registrations/<int:registration_id>/drop/",
+        views.drop_registration,
+        name="drop_registration",
+    ),
+    path(
+        "registrations/<int:registration_id>/decline/",
+        views.decline_offer,
+        name="decline_offer",
+    ),
+    path(
+        "registrations/<int:registration_id>/confirm_free/",
+        views.confirm_offer_no_payment,
+        name="confirm_offer_no_payment",
+    ),
+    path(
+        "registrations/<int:registration_id>/confirm_pay/",
+        views.confirm_offer_with_payment,
+        name="confirm_offer_with_payment",
+    ),
 ]

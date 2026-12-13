@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
@@ -9,6 +9,41 @@ from student.models import Notification
 
 from .emails import send_class_approval_request_email, send_student_confirmation_email
 from .models import Registration
+
+
+# issue offer helper
+def _issue_offer(registration, course_class):
+    now = timezone.now()
+    default_expires_at = now + timedelta(days=2)
+    if course_class.class_start_date:
+        class_start_naive = datetime.combine(
+            course_class.class_start_date, datetime.min.time()
+        )
+        class_start_deadline = timezone.make_aware(class_start_naive)
+        expires_at = min(default_expires_at, class_start_deadline)
+    else:
+        expires_at = default_expires_at
+    registration.status = "OFFERED"
+    registration.class_offered_at = now
+    registration.offer_expires_at = expires_at
+    registration.save(update_fields=["status", "class_offered_at", "offer_expires_at"])
+    deadline_str = timezone.localtime(expires_at).strftime("%d %b %Y, %I:%M %p")
+    course_name = course_class.course.course_name
+    class_name = course_class.class_name
+    Notification.objects.create(
+        recipient=registration.user,
+        message=(
+            f"You have received an offer for {course_name} ({class_name}). "
+            f"Please log in to your Dashboard and click Pay & Confirm before {deadline_str} to secure your place."
+        ),
+    )
+    send_student_confirmation_email(
+        registration.user.email,
+        registration.user.user_name,
+        course_name,
+        class_name,
+        deadline_str,
+    )
 
 
 # signal trigger for auto notification to school admin when class met min pending students, or auto offering to new pending student if already recruiting
@@ -77,33 +112,7 @@ def registration_met_min_req_handler(sender, instance, created, **kwargs):
                     .first()
                 )
                 if next_in_line:
-                    now = timezone.now()
-                    expires_at = now + timedelta(days=2)
-                    next_in_line.status = "OFFERED"
-                    next_in_line.class_offered_at = now
-                    next_in_line.offer_expires_at = expires_at
-                    deadline_str = timezone.localtime(expires_at).strftime(
-                        "%d %b %Y, %I:%M %p"
-                    )
-                    next_in_line.save(
-                        update_fields=["status", "class_offered_at", "offer_expires_at"]
-                    )
-                    course_name = course_class.course.course_name
-                    class_name = course_class.class_name
-                    Notification.objects.create(
-                        recipient=next_in_line.user,
-                        message=(
-                            f"You have received an offer for {course_name} ({class_name}). "
-                            f"Please log in to your Dashboard and click Pay & Confirm before {deadline_str} to secure your place."
-                        ),
-                    )
-                    send_student_confirmation_email(
-                        next_in_line.user.email,
-                        next_in_line.user.user_name,
-                        course_name,
-                        class_name,
-                        deadline_str,
-                    )
+                    _issue_offer(next_in_line, course_class)
 
 
 # signal trigger for auto confirmation email to pending student after admin change class status
@@ -128,32 +137,8 @@ def class_status_become_sending_confirmation_handler(sender, instance, **kwargs)
             .select_related("user")
             .order_by("choice", "registration_date")[: instance.max_students]
         )
-        now = timezone.now()
-        expires_at = now + timedelta(days=2)
-        deadline_str = timezone.localtime(expires_at).strftime("%d %b %Y, %I:%M %p")
-        course_name = instance.course.course_name
-        class_name = instance.class_name
         for registration in qualify_registrations:
-            registration.status = "OFFERED"
-            registration.class_offered_at = now
-            registration.offer_expires_at = expires_at
-            registration.save(
-                update_fields=["status", "class_offered_at", "offer_expires_at"]
-            )
-            Notification.objects.create(
-                recipient=registration.user,
-                message=(
-                    f"You have received an offer for {course_name} ({class_name}). "
-                    f"Please log in to your Dashboard and click Pay & Confirm before {deadline_str} to secure your place."
-                ),
-            )
-            send_student_confirmation_email(
-                registration.user.email,
-                registration.user.user_name,
-                course_name,
-                class_name,
-                registration.offer_expires_at,
-            )
+            _issue_offer(registration, instance)
 
 
 # signal trigger for registration accepted by student
@@ -222,30 +207,4 @@ def offered_student_declined_dropped(sender, instance, **kwargs):
                 .first()
             )
             if next_in_line:
-                now = timezone.now()
-                expires_at = now + timedelta(days=2)
-                next_in_line.status = "OFFERED"
-                next_in_line.class_offered_at = now
-                next_in_line.offer_expires_at = expires_at
-                deadline_str = timezone.localtime(expires_at).strftime(
-                    "%d %b %Y, %I:%M %p"
-                )
-                next_in_line.save(
-                    update_fields=["status", "class_offered_at", "offer_expires_at"]
-                )
-                course_name = course_class.course.course_name
-                class_name = course_class.class_name
-                Notification.objects.create(
-                    recipient=next_in_line.user,
-                    message=(
-                        f"You have received an offer for {course_name} ({class_name}). "
-                        f"Please log in to your Dashboard and click Pay & Confirm before {deadline_str} to secure your place."
-                    ),
-                )
-                send_student_confirmation_email(
-                    next_in_line.user.email,
-                    next_in_line.user.user_name,
-                    course_name,
-                    class_name,
-                    deadline_str,
-                )
+                _issue_offer(next_in_line, course_class)
