@@ -34,7 +34,7 @@
       </ul>
 
       <form
-        class="d-flex ms-lg-3"
+        class="d-flex ms-lg-3 my-2 my-lg-0"
         action="{% url 'pages:search' %}"
         method="get"
         role="search"
@@ -48,6 +48,46 @@
         >
         <button class="btn btn-outline-light btn-sm" type="submit">Search</button>
       </form>
+
+      <ul class="navbar-nav ms-lg-3 align-items-lg-center">
+        {% if user.is_authenticated %}
+          <li class="nav-item">
+            {% if user.user_type == "STUDENT" %}
+              <a class="nav-link text-white" href="{% url 'student:dashboard' %}">
+                <i class="fas fa-user-circle me-1"></i> Dashboard
+              </a>
+            {% elif user.user_type == "SCHOOL_ADMIN" %}
+              <a class="nav-link text-white" href="{% url 'school:dashboard' %}">
+                <i class="fas fa-school me-1"></i> School Portal
+              </a>
+            {% elif user.user_type == "ERB_ADMIN" %}
+              <a class="nav-link text-white" href="/admin/">
+                <i class="fas fa-shield-alt me-1"></i> Admin Panel
+              </a>
+            {% endif %}
+          </li>
+
+          <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+            <form action="{% url 'accounts:logout' %}" method="POST" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger btn-sm">
+                <i class="fas fa-sign-out-alt me-1"></i> Logout
+              </button>
+            </form>
+          </li>
+        {% else %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'accounts:login' %}">
+              <i class="fas fa-sign-in-alt me-1"></i> Login
+            </a>
+          </li>
+          <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+            <a class="btn btn-danger btn-sm text-white px-3" href="{% url 'accounts:register' %}">
+              <i class="fas fa-user-plus me-1"></i> Register
+            </a>
+          </li>
+        {% endif %}
+      </ul>
     </div>
   </div>
 </nav>

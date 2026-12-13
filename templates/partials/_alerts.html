@@ -1,0 +1,19 @@
+{% if messages %}
+{% for message in messages %}
+<div class="container" id="message">
+  <div class="alert alert-dismissible text-center alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">
+    <button class="btn-close" type="button" data-bs-dismiss="alert">
+      <span aria-hidden="true"></span>
+    </button>
+    <Strong>
+      {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
+      Error:
+      {% else %}
+      {{message.tags | title}}
+      {% endif %}
+    </Strong>
+    {{message}}
+  </div>
+</div>
+{% endfor %}
+{% endif %}

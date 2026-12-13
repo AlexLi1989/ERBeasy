@@ -8,18 +8,15 @@
     <!-- Bootstrap -->
     <link rel="stylesheet" href="{% static 'css/bootstrap.css' %}?v=5.3" />
     <!-- font awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <script
-      src="https://cdnjs.cloudflare.com/ajax/libs/htmx/2.0.7/htmx.min.js"
-      integrity="sha512-IisGoumHahmfNIhP4wUV3OhgQZaaDBuD6IG4XlyjT77IUkwreZL3T3afO4xXuDanSalZ57Un+UlAbarQjNZCTQ=="
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    ></script>
+    <link rel="stylesheet" href="{% static 'css/all.min.css' %}?v=7.3.1" />
+    <!-- htmx -->
+    <script src="{% static 'js/htmx.min.js' %}?v=2.0.7" defer></script>
     <title>Erbeasy - {% block title %}{% endblock %}</title>
   </head>
   <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     {% include 'partials/_topbar.html' %}
     {% include 'partials/_navbar.html' %}
+    {% include 'partials/_alerts.html' %}
     {% block content %} {% endblock %}
     {% include 'partials/_footer.html' %}
     <script src="{% static 'js/bootstrap.bundle.min.js' %}?v=5.3"></script>

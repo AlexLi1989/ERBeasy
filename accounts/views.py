@@ -1,12 +1,14 @@
 from django.contrib import auth, messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import redirect, render
 
 from student.models import Student
+
+User = get_user_model()
 
 
 def _redirect_by_role(user):
@@ -21,8 +23,6 @@ def _redirect_by_role(user):
     return redirect("/")
 
 
-# Create your views here.
-@login_required
 def login(request):
     if request.user.is_authenticated:
         return _redirect_by_role(request.user)
@@ -30,14 +30,11 @@ def login(request):
     if request.method == "POST":
         email = request.POST["email"].lower().strip()
         password = request.POST["password"]
-        user = auth.authenticate(request, email=email, password=password)
+        user = auth.authenticate(request, username=email, password=password)
         if user is not None:
             auth.login(request, user)
             messages.success(request, "You are now logged in!")
-            if user.must_change_password:
-                return redirect("accounts:password_reset")
-            else:
-                return _redirect_by_role(user)
+            return _redirect_by_role(user)
         else:
             messages.error(request, "Incorrect credentials!")
             return render(request, "accounts/login.html")
@@ -51,9 +48,10 @@ def logout(request):
         auth.logout(request)
         return redirect("pages:index")
     else:
-        return redirect(request, "pages:index")
+        return redirect("pages:index")
 
 
+@login_required
 def password_reset(request):
     user = request.user
     if not getattr(user, "must_change_password", False):
@@ -120,7 +118,8 @@ def register(request):
                 messages.error(request, "This hkid has been registered!")
                 return render(request, "accounts/register.html", context)
             try:
-                validate_password(password)
+                temp_user = User(email=email, user_name=english_name)
+                validate_password(password, user=temp_user)
                 with transaction.atomic():
                     user = User.objects.create_user(
                         email=email,
