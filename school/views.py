@@ -1,8 +1,14 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
-from courses.models import CourseClass
+from accounts.views import _redirect_by_role
+from courses.models import Course, CourseClass
+from student.models import Notification, Registration
 
 from .models import School
 
@@ -51,3 +57,141 @@ def school_detail(request, school_code):
     return render(
         request, "school/school_detail.html", {"school": school, "classes": classes}
     )
+
+
+@login_required
+def dashboard(request):
+    if request.user.user_type != "SCHOOL_ADMIN" or request.user.must_change_password:
+        return _redirect_by_role(request.user)
+    school = request.user.school
+    course_classes = list(
+        CourseClass.objects.select_related("course")
+        .filter(school=school)
+        .order_by("-id")
+    )
+    class_codes = [c.class_code for c in course_classes if c.class_code]
+    status_counts = (
+        Registration.objects.filter(class_code__in=class_codes)
+        .values("class_code", "status")
+        .annotate(total=Count("id"))
+    )
+    status_dict = {}
+    for row in status_counts:
+        status_dict.setdefault(row["class_code"], {})[row["status"]] = row["total"]
+    for course_class in course_classes:
+        counts = status_dict.get(course_class.class_code, {})
+        course_class.pending_count = counts.get("PENDING", 0)
+        course_class.offered_count = counts.get("OFFERED", 0)
+        course_class.accepted_count = counts.get("ACCEPTED", 0)
+    notifications = Notification.objects.filter(recipient=request.user).order_by(
+        "-created_at"
+    )
+    context = {
+        "school": school,
+        "course_classes": course_classes,
+        "notifications": notifications,
+    }
+    return render(request, "school/dashboard.html", context)
+
+
+@login_required
+def create_class(request):
+    if request.user.user_type != "SCHOOL_ADMIN" or request.user.must_change_password:
+        return _redirect_by_role(request.user)
+    effective_courses = Course.objects.filter(
+        course_expiry_date__gte=timezone.localdate()
+    )
+    context = {
+        "effective_courses": effective_courses,
+        "form_data": {},
+    }
+    if request.method == "POST":
+        context["form_data"] = request.POST
+        course_code = request.POST["course_code"]
+        class_name = request.POST["class_name"]
+        teacher = request.POST["teacher"]
+        min_students = request.POST["min_students"]
+        max_students = request.POST["max_students"]
+        class_start_date = request.POST["class_start_date"]
+        class_end_date = request.POST["class_end_date"]
+        reg_expiry_date = request.POST["reg_expiry_date"]
+        venue = request.POST["venue"]
+        course_class = CourseClass(
+            school=request.user.school,
+            course_id=course_code,
+            class_name=class_name,
+            teacher=teacher,
+            min_students=min_students,
+            max_students=max_students,
+            class_start_date=class_start_date,
+            class_end_date=class_end_date,
+            reg_expiry_date=reg_expiry_date,
+            venue=venue,
+            class_status="PENDING_APPROVAL",
+        )
+        try:
+            course_class.full_clean()
+            course_class.save()
+            messages.success(request, "Class submitted for approval!")
+            return redirect("school:dashboard")
+        except ValidationError as e:
+            for error in e.messages:
+                messages.error(request, error)
+            return render(request, "school/classes/create.html", context)
+    else:
+        return render(request, "school/classes/create.html", context)
+
+
+@login_required
+def edit_class(request, class_id):
+    if request.user.user_type != "SCHOOL_ADMIN" or request.user.must_change_password:
+        return _redirect_by_role(request.user)
+    course_class = get_object_or_404(
+        CourseClass, pk=class_id, school=request.user.school
+    )
+    if course_class.class_status != "PENDING_APPROVAL":
+        messages.error(request, "Cannot edit class that is not pending approval.")
+        return redirect("school:dashboard")
+    context = {
+        "course_class": course_class,
+        "form_data": {},
+    }
+    if request.method == "POST":
+        context["form_data"] = request.POST
+        course_class.teacher = request.POST["teacher"]
+        course_class.min_students = request.POST["min_students"]
+        course_class.max_students = request.POST["max_students"]
+        course_class.class_start_date = request.POST["class_start_date"]
+        course_class.class_end_date = request.POST["class_end_date"]
+        course_class.reg_expiry_date = request.POST["reg_expiry_date"]
+        course_class.venue = request.POST["venue"]
+        try:
+            course_class.full_clean()
+            course_class.save()
+            messages.success(request, "Class updated!")
+            return redirect("school:dashboard")
+        except ValidationError as e:
+            for error in e.messages:
+                messages.error(request, error)
+            return render(request, "school/classes/edit.html", context)
+    else:
+        return render(request, "school/classes/edit.html", context)
+
+
+@login_required
+def send_confirmation(request, class_id):
+    if request.user.user_type != "SCHOOL_ADMIN" or request.user.must_change_password:
+        return _redirect_by_role(request.user)
+    course_class = get_object_or_404(
+        CourseClass, pk=class_id, school=request.user.school
+    )
+    if course_class.class_status != "READY_FOR_CONFIRMATION":
+        messages.error(request, "Cannot update class status.")
+        return redirect("school:dashboard")
+    if request.method == "POST":
+        course_class.class_status = "SENDING_CONFIRMATIONS"
+        course_class.save(update_fields=["class_status"])
+        messages.success(request, "Confirmation offers sent!")
+        return redirect("school:dashboard")
+    else:
+        return redirect("school:dashboard")

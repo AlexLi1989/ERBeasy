@@ -1,24 +1,24 @@
 {% extends "base.html" %}
+{% load humanize %}
 
 {% block title %}{{ course.course_name }}{% endblock %}
 
 {% block content %}
 <main class="container py-5">
-  <!-- 1. 麵包屑導覽 (Breadcrumb) -->
   <nav aria-label="Breadcrumb">
     <ol class="breadcrumb">
       <li class="breadcrumb-item">
         <a href="{% url 'courses:list' %}">Courses</a>
       </li>
-      <li class="breadcrumb-item active" aria-current="page">{{ course.course_name }}</li>
+      <li class="breadcrumb-item active" aria-current="page">
+        {{ course.course_name }}
+      </li>
     </ol>
   </nav>
 
-  <!-- 2. 課程介紹與費用資訊雙欄區 -->
   <div class="row g-4">
-    <!-- 左側主欄：課程名稱與詳細說明 -->
     <div class="col-lg-8">
-      <span class="badge text-bg-light">{{ course.category }}</span>
+      <span class="badge text-bg-light border">{{ course.category }}</span>
       <h1 class="mt-2">{{ course.course_name }}</h1>
       <p class="text-body-secondary">
         Course code: {{ course.course_code }} · {{ course.course_type }} · {{ course.get_study_mode_display }}
@@ -26,33 +26,44 @@
       <div class="lead">{{ course.course_description|linebreaks }}</div>
     </div>
 
-    <!-- 右側邊欄：時數、學費與入學測驗資訊 -->
     <aside class="col-lg-4">
-      <div class="card">
+      <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white py-3">
+          <h2 class="h5 mb-0">Course Information</h2>
+        </div>
         <div class="card-body">
-          <h2 class="h5">Course information</h2>
           <dl class="row mb-0">
             <dt class="col-7">Duration</dt>
             <dd class="col-5">{{ course.no_of_hours }} hours</dd>
 
             <dt class="col-7">Full course fee</dt>
-            <dd class="col-5">HK${{ course.course_fee|floatformat:2 }}</dd>
+            <dd class="col-5">HK${{ course.course_fee|floatformat:2|intcomma }}</dd>
 
             <dt class="col-7">Subsidized fee</dt>
-            <dd class="col-5">HK${{ course.course_subsidize_fee|floatformat:2 }}</dd>
+            <dd class="col-5">
+              HK${{ course.course_subsidize_fee|floatformat:2|intcomma }}
+            </dd>
 
             <dt class="col-7">Entry test</dt>
-            <dd class="col-5">{% if course.test_needed %}Required{% else %}Not required{% endif %}</dd>
+            <dd class="col-5">
+              {% if course.test_needed %}
+                <span class="badge bg-warning text-dark">Required</span>
+              {% else %}
+                Not required
+              {% endif %}
+            </dd>
 
             <dt class="col-7">Effective from</dt>
-            <dd class="col-5">{{ course.course_effective_date|date:"j M Y" }}</dd>
+            <dd class="col-5">
+              {{ course.course_effective_date|date:"j M Y" }}
+            </dd>
 
             {% if course.course_expiry_date %}
               <dt class="col-7">Course expiry</dt>
               <dd class="col-5">{{ course.course_expiry_date|date:"j M Y" }}</dd>
             {% endif %}
           </dl>
-          <p class="small text-body-secondary mt-3 mb-0">
+          <p class="small text-body-secondary mt-3 mb-0 border-top pt-2">
             Fees shown are course-record amounts. Eligibility and payable fees are confirmed during application.
           </p>
         </div>
@@ -60,47 +71,77 @@
     </aside>
   </div>
 
-  <!-- 3. 開班列表比較表格 (Available Classes) -->
   <section class="mt-5">
-    <h2 class="h3">Available classes</h2>
-    <p class="text-body-secondary">Compare partner schools, venues and schedules for this course.</p>
+    <h2 class="h3">Available Classes</h2>
+    <p class="text-body-secondary">
+      Compare partner schools, venues and schedules for this course.
+    </p>
 
     <div class="table-responsive">
       <table class="table table-hover align-middle">
-        <thead>
+        <thead class="table-light">
           <tr>
             <th>Class</th>
             <th>School</th>
             <th>Dates</th>
             <th>Venue</th>
             <th>Status</th>
-            <th></th>
+            <th class="text-end">Actions</th>
           </tr>
         </thead>
         <tbody>
           {% for class in classes %}
             <tr>
               <td>
-                {{ class.class_name }}
-                <div class="small text-body-secondary">{{ class.class_code|default:"Code pending" }}</div>
+                <strong>{{ class.class_name }}</strong>
+                <div class="small text-body-secondary">
+                  {{ class.class_code|default:"Code pending" }}
+                </div>
               </td>
               <td>
-                <a href="{% url 'school:detail' class.school.school_code %}">
+                <a href="{% url 'school:detail' class.school.school_code %}" class="text-decoration-none">
                   {{ class.school.school_name }}
                 </a>
               </td>
-              <td>{{ class.class_start_date|date:"j M Y" }}–{{ class.class_end_date|date:"j M Y" }}</td>
-              <td>{{ class.venue }}</td>
-              <td>{{ class.get_class_status_display }}</td>
               <td>
-                <a class="btn btn-sm btn-outline-primary" href="{% url 'courses:class_detail' class.pk %}">
+                {{ class.class_start_date|date:"j M Y" }} – {{ class.class_end_date|date:"j M Y" }}
+              </td>
+              <td>{{ class.venue }}</td>
+              <td>
+                {% if class.class_status == "RECRUITING" %}
+                  <span class="badge bg-info text-dark">{{ class.get_class_status_display }}</span>
+                {% elif class.class_status == "OPEN_AVAILABLE" %}
+                  <span class="badge bg-success">{{ class.get_class_status_display }}</span>
+                {% elif class.class_status == "OPEN_FULL" %}
+                  <span class="badge bg-primary">{{ class.get_class_status_display }}</span>
+                {% else %}
+                  <span class="badge bg-secondary">{{ class.get_class_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <a
+                  class="btn btn-sm btn-outline-dark"
+                  href="{% url 'courses:class_detail' class.pk %}"
+                >
                   Details
                 </a>
+                {% if class.class_status == "RECRUITING" or class.class_status == "OPEN_AVAILABLE" %}
+                  <a
+                    class="btn btn-sm btn-danger ms-1"
+                    href="{% url 'courses:class_detail_apply' class.pk %}"
+                  >
+                    Apply
+                  </a>
+                {% else %}
+                  <button type="button" class="btn btn-sm btn-secondary ms-1" disabled>
+                    Full / Closed
+                  </button>
+                {% endif %}
               </td>
             </tr>
           {% empty %}
             <tr>
-              <td colspan="6" class="text-body-secondary py-4">
+              <td colspan="6" class="text-body-secondary text-center py-4">
                 No public classes are currently listed for this course.
               </td>
             </tr>

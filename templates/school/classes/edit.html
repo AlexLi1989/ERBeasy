@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Edit Class{% endblock %}
+
+{% block content %}
+<section id="edit-class" class="py-5">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-8 mx-auto">
+
+        <div class="mb-3">
+          <a href="{% url 'school:dashboard' %}" class="text-decoration-none text-dark">
+            <i class="fas fa-arrow-left me-1"></i> Back to School Dashboard
+          </a>
+        </div>
+
+        <div class="card shadow-sm">
+          <div class="card-header bg-dark text-white py-3">
+            <h4 class="mb-0"><i class="fas fa-edit me-2"></i> Edit Class Details</h4>
+          </div>
+          <div class="card-body p-4">
+            <p class="text-muted small">
+              You can modify class details while its status is <strong>Pending Approval</strong>.
+            </p>
+
+            <form action="{% url 'school:edit_class' course_class.id %}" method="POST">
+              {% csrf_token %}
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="form-label text-muted">Course</label>
+                  <input
+                    type="text"
+                    class="form-control bg-light"
+                    value="{{ course_class.course.course_code }} - {{ course_class.course.course_name }}"
+                    disabled readonly
+                  />
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label class="form-label text-muted">Class Name</label>
+                  <input
+                    type="text"
+                    class="form-control bg-light"
+                    value="{{ course_class.class_name }}"
+                    disabled readonly
+                  />
+                </div>
+              </div>
+
+              <hr class="my-3" />
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label for="teacher" class="form-label">Instructor / Teacher <span class="text-danger">*</span></label>
+                  <input
+                    id="teacher"
+                    type="text"
+                    name="teacher"
+                    class="form-control"
+                    value="{{ form_data.teacher|default:course_class.teacher }}"
+                    required
+                  />
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="venue" class="form-label">Venue <span class="text-danger">*</span></label>
+                  <input
+                    id="venue"
+                    type="text"
+                    name="venue"
+                    class="form-control"
+                    value="{{ form_data.venue|default:course_class.venue }}"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label for="min_students" class="form-label">Minimum Students <span class="text-danger">*</span></label>
+                  <input
+                    id="min_students"
+                    type="number"
+                    name="min_students"
+                    class="form-control"
+                    min="1"
+                    value="{{ form_data.min_students|default:course_class.min_students }}"
+                    required
+                  />
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="max_students" class="form-label">Maximum Students <span class="text-danger">*</span></label>
+                  <input
+                    id="max_students"
+                    type="number"
+                    name="max_students"
+                    class="form-control"
+                    min="1"
+                    value="{{ form_data.max_students|default:course_class.max_students }}"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-4 mb-3">
+                  <label for="reg_expiry_date" class="form-label">Registration Deadline <span class="text-danger">*</span></label>
+                  <input
+                    id="reg_expiry_date"
+                    type="date"
+                    name="reg_expiry_date"
+                    class="form-control"
+                    value="{% if form_data.reg_expiry_date %}{{ form_data.reg_expiry_date }}{% else %}{{ course_class.reg_expiry_date|date:'Y-m-d' }}{% endif %}"
+                    required
+                  />
+                </div>
+                <div class="col-md-4 mb-3">
+                  <label for="class_start_date" class="form-label">Start Date <span class="text-danger">*</span></label>
+                  <input
+                    id="class_start_date"
+                    type="date"
+                    name="class_start_date"
+                    class="form-control"
+                    value="{% if form_data.class_start_date %}{{ form_data.class_start_date }}{% else %}{{ course_class.class_start_date|date:'Y-m-d' }}{% endif %}"
+                    required
+                  />
+                </div>
+                <div class="col-md-4 mb-4">
+                  <label for="class_end_date" class="form-label">End Date <span class="text-danger">*</span></label>
+                  <input
+                    id="class_end_date"
+                    type="date"
+                    name="class_end_date"
+                    class="form-control"
+                    value="{% if form_data.class_end_date %}{{ form_data.class_end_date }}{% else %}{{ course_class.class_end_date|date:'Y-m-d' }}{% endif %}"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="d-flex gap-2">
+                <a href="{% url 'school:dashboard' %}" class="btn btn-outline-secondary w-50">Cancel</a>
+                <button type="submit" class="btn btn-danger w-50">Save Changes</button>
+              </div>
+            </form>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

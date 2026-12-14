@@ -274,3 +274,47 @@ def edit_profile(request):
             return redirect("student:edit_profile")
     else:
         return render(request, "student/edit_profile.html", context)
+
+
+def apply_select(request):
+    # kick non student user back to their dashboard from applying class
+    if request.user.is_authenticated and request.user.user_type != "STUDENT":
+        messages.error(request, "Only student user can apply for class.")
+        return _redirect_by_role(request.user)
+    recruiting_classes = (
+        CourseClass.objects.select_related("course", "school")
+        .filter(class_status="RECRUITING", reg_expiry_date__gte=timezone.localdate())
+        .order_by("course__course_code", "class_code")
+    )
+    preselected_first_choice = request.GET.get("choice_1", "").strip()
+    second_choice_classes = (
+        recruiting_classes.exclude(class_code=preselected_first_choice)
+        if preselected_first_choice
+        else recruiting_classes
+    )
+    context = {
+        "recruiting_classes": recruiting_classes,
+        "second_choice_classes": second_choice_classes,
+        "preselected_first_choice": preselected_first_choice,
+    }
+    return render(request, "student/apply_select.html", context)
+
+
+def second_choice_options(request):
+    first_choice = request.GET.get("choice_1", "")
+    recruiting_classes = (
+        CourseClass.objects.select_related("course", "school")
+        .filter(class_status="RECRUITING", reg_expiry_date__gte=timezone.localdate())
+        .order_by("course__course_code", "class_code")
+    )
+    second_choice_classes = (
+        recruiting_classes.exclude(class_code=first_choice)
+        if first_choice
+        else recruiting_classes
+    )
+    context = {
+        "recruiting_classes": recruiting_classes,
+        "second_choice_classes": second_choice_classes,
+        "first_choice": first_choice,
+    }
+    return render(request, "student/partials/_second_choice_options.html", context)

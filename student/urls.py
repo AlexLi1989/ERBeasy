@@ -27,4 +27,10 @@ urlpatterns = [
         name="confirm_offer_with_payment",
     ),
     path("dashboard/edit_profile/", views.edit_profile, name="edit_profile"),
+    path("apply/", views.apply_select, name="apply_select"),
+    path(
+        "apply/second_choice_options/",
+        views.second_choice_options,
+        name="second_choice_options",
+    ),
 ]

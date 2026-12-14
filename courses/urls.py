@@ -8,4 +8,9 @@ urlpatterns = [
     path("", views.course_list, name="list"),
     path("<str:course_code>/", views.course_detail, name="detail"),
     path("class/<int:pk>/", views.class_detail, name="class_detail"),
+    path(
+        "class/<int:class_id>/apply/",
+        views.class_detail_apply,
+        name="class_detail_apply",
+    ),
 ]
