@@ -243,7 +243,7 @@
                     </div>
 
                     <div class="text-sm-end text-nowrap">
-                      <span class="badge bg-info text-dark d-inline-block mb-2">{{ saved_class.get_class_status_display }}</span>
+                      <span class="badge {{ saved_class.public_status_badge_class }} bg-info text-dark d-inline-block mb-2">{{ saved_class.public_status_label }}</span>
                       <div class="d-flex gap-2 justify-content-sm-end">
                         {% if saved_class.class_code %}
                           {% if saved_class.class_status == "RECRUITING" or saved_class.class_status == "OPEN_AVAILABLE" %}

@@ -127,17 +127,20 @@
                 </a>
 
                 {% if not user.is_authenticated or user.user_type == "STUDENT" %}
-                  {% if class.class_code and class.class_status == "RECRUITING" or class.class_code and class.class_status == "OPEN_AVAILABLE" %}
-                    <a
-                      class="btn btn-sm btn-danger ms-1"
-                      href="{% url 'student:apply_select' %}?choice_1={{ class.class_code }}"
-                    >
+                  {% if class.class_code %}
+                    {% if class.class_status == "RECRUITING" or class.class_status == "OPEN_AVAILABLE" %}
+                    <a class="btn btn-sm btn-danger ms-1" href="{% url 'student:apply_select' %}?choice_1={{ class.class_code }}">
                       Apply
                     </a>
-                  {% else %}
+                    {% elif class.class_status == "READY_FOR_CONFIRMATION" or class.class_status == "SENDING_CONFIRMATIONS" %}
+                    <button type="button" class="btn btn-sm btn-outline-warning text-dark ms-1" disabled>
+                      Confirming Offers
+                    </button>
+                    {% else %}
                     <button type="button" class="btn btn-sm btn-secondary ms-1" disabled>
                       Full / Closed
                     </button>
+                    {% endif %}
                   {% endif %}
                 {% endif %}
               </td>

@@ -20,13 +20,11 @@
 
   <div class="row g-4">
     <div class="col-lg-8">
-      <span class="badge text-bg-primary">
-        {{ course_class.get_class_status_display }}
-      </span>
+      <span class="badge {{ course_class.public_status_badge_class }}">{{ course_class.public_status_label }}</span>
       <h1 class="mt-3">Online Course Application Form</h1>
       <p class="lead">
         <a
-          href="https://erb.org"
+          href="https://www.erb.org/en/training-courses/erb-courses/application-guidelines"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -126,13 +124,20 @@
           {% endif %}
 
           {% if not user.is_authenticated or user.user_type == "STUDENT" %}
-            {% if course_class.class_code and course_class.class_status == "RECRUITING" or course_class.class_code and course_class.class_status == "OPEN_AVAILABLE" %}
-            <a class="btn btn-danger w-100 mt-2" href="{% url 'student:apply_select' %}?choice_1={{ course_class.class_code }}" >Apply Now
-            </a>
-            {% else %}
-            <button type="button" class="btn btn-secondary w-100 mt-2" disabled>
-            Full / Closed
-            </button>
+            {% if class.class_code %}
+              {% if class.class_status == "RECRUITING" or class.class_status == "OPEN_AVAILABLE" %}
+              <a class="btn btn-sm btn-danger ms-1" href="{% url 'student:apply_select' %}?choice_1={{ class.class_code }}">
+                Apply
+              </a>
+              {% elif class.class_status == "READY_FOR_CONFIRMATION" or class.class_status == "SENDING_CONFIRMATIONS" %}
+              <button type="button" class="btn btn-sm btn-outline-warning text-dark ms-1" disabled>
+                Confirming Offers
+              </button>
+              {% else %}
+              <button type="button" class="btn btn-sm btn-secondary ms-1" disabled>
+                Full / Closed
+              </button>
+              {% endif %}
             {% endif %}
           {% endif %}
           {% if user.is_authenticated and user.user_type == "STUDENT" %}

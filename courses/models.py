@@ -156,3 +156,23 @@ class CourseClass(models.Model):
     def __str__(self):
         code = self.class_code or "PENDING"
         return f"{code} - {self.class_name}"
+
+    @property
+    def public_status_label(self):
+        if self.class_status in {"RECRUITING", "OPEN_AVAILABLE"}:
+            return "Open for Application"
+        elif self.class_status in {"READY_FOR_CONFIRMATION", "SENDING_CONFIRMATIONS"}:
+            return "Processing Offers"
+        elif self.class_status == "OPEN_FULL":
+            return "Class Full"
+        return "Closed"
+
+    @property
+    def public_status_badge_class(self):
+        if self.class_status in {"RECRUITING", "OPEN_AVAILABLE"}:
+            return "bg-success"
+        elif self.class_status in {"READY_FOR_CONFIRMATION", "SENDING_CONFIRMATIONS"}:
+            return "bg-warning text-dark"
+        elif self.class_status == "OPEN_FULL":
+            return "bg-primary"
+        return "bg-secondary"

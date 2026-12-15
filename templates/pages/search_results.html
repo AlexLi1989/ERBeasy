@@ -24,7 +24,7 @@
     </div>
   </form>
 
-  {% if query %}
+  {% if show_all_classes or query %}
     <p class="text-body-secondary">Results for <strong>{{ query }}</strong></p>
 
     <h2 class="h4 mt-4">Courses</h2>
@@ -59,7 +59,7 @@
         <div class="col-md-6">
           <article class="card h-100">
             <div class="card-body">
-              <span class="badge text-bg-primary">{{ class.get_class_status_display }}</span>
+              <span class="badge {{ class.public_status_badge_class }} mb-2">{{ class.public_status_label }}</span>
               <h3 class="h5 mt-2">
                 <a href="{% url 'courses:class_detail' class.pk %}">
                   {{ class.class_name }}

@@ -1,6 +1,7 @@
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import render
+from django.utils import timezone
 
 from courses.models import Course, CourseClass
 
@@ -16,18 +17,28 @@ PUBLIC_CLASS_STATUSES = [
 
 
 def index(request):
-    featured_courses = Course.objects.order_by("course_name")[:6]
+    today = timezone.localdate()
+    featured_courses = (
+        Course.objects.filter(course_expiry_date__gte=today)
+        .annotate(class_count=Count("classes"))
+        .order_by("-class_count", "course_name")[:3]
+    )
     upcoming_classes = (
         CourseClass.objects.select_related("course", "school")
-        .filter(class_status__in=PUBLIC_CLASS_STATUSES)
+        .filter(
+            class_status__in=PUBLIC_CLASS_STATUSES,
+            reg_expiry_date__gte=today,
+        )
         .order_by("class_start_date")[:6]
     )
     announcements = Announcement.objects.filter(is_active=True)[:4]
-    categories = (
-        Course.objects.exclude(category="")
-        .values_list("category", flat=True)
-        .distinct()
-        .order_by("category")[:3]
+    categories = list(
+        Course.objects.filter(course_expiry_date__gte=today)
+        .exclude(category="")
+        .values("category")
+        .annotate(class_count=Count("classes"))
+        .order_by("-class_count", "category")
+        .values_list("category", flat=True)[:3]
     )
     return render(
         request,
@@ -63,9 +74,16 @@ def news(request):
 
 def search(request):
     query = request.GET.get("q", "").strip()
+    show_all_classes = request.GET.get("show_all_classes") == "1"
     courses = Course.objects.none()
     classes = CourseClass.objects.none()
-    if query:
+    if show_all_classes:
+        classes = (
+            CourseClass.objects.select_related("course", "school")
+            .filter(class_status__in=PUBLIC_CLASS_STATUSES)
+            .order_by("class_start_date")
+        )
+    elif query:
         courses = Course.objects.filter(
             Q(course_name__icontains=query)
             | Q(course_code__icontains=query)
@@ -94,6 +112,7 @@ def search(request):
             "query": query,
             "courses": courses,
             "classes": classes,
+            "show_all_classes": show_all_classes,
         },
     )
 

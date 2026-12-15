@@ -29,9 +29,12 @@
       </div>
     </form>
 
-    <a class="link-light d-inline-block mt-3" href="{% url 'courses:list' %}">
-      Browse all courses <i class="fa-solid fa-arrow-right"></i>
-    </a>
+    <div class="d-flex flex-column align-items-start gap-2 mt-3">
+      <a class="link-light d-inline-block mt-3" href="{% url 'courses:list' %}">
+        Browse all courses <i class="fa-solid fa-arrow-right"></i>
+      </a>
+      <a class="link-light d-inline-block mt-3" href="{% url 'pages:search' %}?show_all_classes=1">Browse all available classes <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
   </div>
 </section>
 
@@ -115,7 +118,7 @@
       <div class="col-md-6 col-lg-4">
         <article class="card h-100">
           <div class="card-body">
-            <span class="badge text-bg-primary mb-2">{{ class.get_class_status_display }}</span>
+            <span class="badge {{ class.public_status_badge_class }} mb-2">{{ class.public_status_label }}</span>
             <h3 class="h5">
               <a class="text-decoration-none" href="{% url 'courses:class_detail' class.pk %}">
                 {{ class.class_name }}
