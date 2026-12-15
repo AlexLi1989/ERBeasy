@@ -1,0 +1,6 @@
+<option value="">-- Optional: Select 2nd Choice --</option>
+{% for cls in second_choice_classes %}
+  <option value="{{ cls.class_code }}">
+    {{ cls.course.course_code }} - {{ cls.course.course_name }} | {{ cls.school.school_name }} ({{ cls.class_name }}) - Starts {{ cls.class_start_date|date:"d M Y" }}
+  </option>
+{% endfor %}

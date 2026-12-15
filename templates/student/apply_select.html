@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Apply for Courses{% endblock %}
+
+{% block content %}
+<section id="apply-select" class="py-5">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-8 mx-auto">
+
+        <div class="card shadow-sm">
+          <div class="card-header bg-dark text-white py-3">
+            <h4 class="mb-0"><i class="fas fa-graduation-cap me-2"></i> Step 1: Select Your Course Choices</h4>
+          </div>
+          <div class="card-body p-4">
+            <p class="text-muted small mb-4">
+              You may select up to <strong>two class choices</strong>. Your 1st Choice will always be given higher priority during class allocation.
+            </p>
+
+            <form action="{% url 'student:apply_confirm' %}" method="GET">
+
+              <div class="mb-4">
+                <label for="choice_1" class="form-label fw-bold">
+                  1st Choice (Priority) <span class="text-danger">*</span>
+                </label>
+                <select
+                  id="choice_1"
+                  name="choice_1"
+                  class="form-select"
+                  hx-get="{% url 'student:_second_choice_options' %}"
+                  hx-target="#choice_2"
+                  hx-trigger="change"
+                  required
+                >
+                  <option value="" disabled {% if not preselected_first_choice %}selected{% endif %}>
+                    -- Select your 1st Choice class --
+                  </option>
+                  {% for cls in recruiting_classes %}
+                    <option
+                      value="{{ cls.class_code }}"
+                      {% if preselected_first_choice == cls.class_code %}selected{% endif %}
+                    >
+                      {{ cls.course.course_code }} - {{ cls.course.course_name }} | {{ cls.school.school_name }} ({{ cls.class_name }}) - Starts {{ cls.class_start_date|date:"d M Y" }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="mb-4">
+                <label for="choice_2" class="form-label fw-bold">
+                  2nd Choice <small class="text-muted fw-normal">(Optional)</small>
+                </label>
+                <select id="choice_2" name="choice_2" class="form-select">
+                  {% include "student/partials/_second_choice_options.html" %}
+                </select>
+                <div class="form-text text-muted small mt-1">
+                  Automatically excludes your 1st Choice to prevent duplicate selection.
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                <a href="/" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger px-4">
+                  Next: Personal Details <i class="fas fa-arrow-right ms-1"></i>
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

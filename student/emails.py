@@ -80,3 +80,51 @@ def send_class_cancellation_email_with_refund(
         recipient_list=[email],
         fail_silently=False,
     )
+
+
+def send_auto_account_and_application_email(
+    student_email, user_name, temp_password, registrations
+):
+    subject = "[ERBeasy] Application Received & Account Created"
+    choices_text = "\n".join(
+        [f"- Choice #{r.choice}: {r.class_code} ({r.status})" for r in registrations]
+    )
+    message = (
+        f"Hi {user_name},\n\n"
+        f"Thank you for applying through ERBeasy. We have created a student account for you to track your application.\n\n"
+        f"Login Email: {student_email}\n"
+        f"Temporary Password: {temp_password}\n"
+        f"(You will be required to change this password upon your first login.)\n\n"
+        f"Your Selected Classes:\n{choices_text}\n\n"
+        f"Regards,\n"
+        f"ERBeasy Team"
+    )
+    send_mail(
+        subject=subject,
+        message=message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[student_email],
+        fail_silently=False,
+    )
+
+
+def send_application_received_email(student_email, user_name, registrations):
+    subject = "[ERBeasy] Class Application Received"
+    choices_text = "\n".join(
+        [f"- Choice #{r.choice}: {r.class_code} ({r.status})" for r in registrations]
+    )
+    message = (
+        f"Hi {user_name},\n\n"
+        f"We have received your class application on ERBeasy:\n\n"
+        f"{choices_text}\n\n"
+        f"You can log in to your Student Dashboard at any time to check your status.\n\n"
+        f"Regards,\n"
+        f"ERBeasy Team"
+    )
+    send_mail(
+        subject=subject,
+        message=message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[student_email],
+        fail_silently=False,
+    )

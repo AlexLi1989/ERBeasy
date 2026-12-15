@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Confirm Application{% endblock %}
+
+{% block content %}
+<section id="apply-confirm" class="py-5">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-8 mx-auto">
+        <div class="mb-3">
+          <a href="{% url 'student:apply_select' %}?choice_1={{ first_choice_class.class_code }}{% if second_choice_class %}&choice_2={{ second_choice_class.class_code }}{% endif %}" class="text-decoration-none text-dark">
+            <i class="fas fa-arrow-left me-1"></i> Back to Class Selection
+          </a>
+        </div>
+
+        <div class="card shadow-sm">
+          <div class="card-header bg-dark text-white py-3">
+            <h4 class="mb-0"><i class="fas fa-file-signature me-2"></i> Step 2: Confirm Your Application</h4>
+          </div>
+          <div class="card-body p-4">
+            <h6 class="text-uppercase text-muted fw-bold mb-3 border-bottom pb-2">Selected Class Choices</h6>
+            <div class="row g-3 mb-4">
+              <div class="col-md-{% if second_choice_class %}6{% else %}12{% endif %}">
+                <div class="border border-danger rounded p-3 h-100 bg-light">
+                  <span class="badge bg-danger mb-2">1st Choice (Priority)</span>
+                  <h6 class="mb-1">{{ first_choice_class.course.course_code }} - {{ first_choice_class.course.course_name }}</h6>
+                  <p class="small text-muted mb-1">
+                    <i class="fas fa-school me-1"></i> {{ first_choice_class.school.school_name }} ({{ first_choice_class.class_name }})
+                  </p>
+                  <p class="small text-muted mb-1">
+                    <i class="fas fa-calendar-alt me-1"></i> Starts: {{ first_choice_class.class_start_date|date:"d M Y" }}
+                  </p>
+                  <p class="small mb-0">
+                    <strong>Standard Fee:</strong> HK${{ first_choice_class.course.course_fee|intcomma }}
+                    {% if first_choice_class.course.test_needed %}
+                      <span class="badge bg-warning text-dark ms-1">Entrance Test Required</span>
+                    {% endif %}
+                  </p>
+                </div>
+              </div>
+
+              {% if second_choice_class %}
+                <div class="col-md-6">
+                  <div class="border rounded p-3 h-100 bg-light">
+                    <span class="badge bg-secondary mb-2">2nd Choice</span>
+                    <h6 class="mb-1">{{ second_choice_class.course.course_code }} - {{ second_choice_class.course.course_name }}</h6>
+                    <p class="small text-muted mb-1">
+                      <i class="fas fa-school me-1"></i> {{ second_choice_class.school.school_name }} ({{ second_choice_class.class_name }})
+                    </p>
+                    <p class="small text-muted mb-1">
+                      <i class="fas fa-calendar-alt me-1"></i> Starts: {{ second_choice_class.class_start_date|date:"d M Y" }}
+                    </p>
+                    <p class="small mb-0">
+                      <strong>Standard Fee:</strong> HK${{ second_choice_class.course.course_fee|intcomma }}
+                      {% if second_choice_class.course.test_needed %}
+                        <span class="badge bg-warning text-dark ms-1">Entrance Test Required</span>
+                      {% endif %}
+                    </p>
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+
+            <form action="{% url 'student:apply_confirm' %}" method="POST">
+              {% csrf_token %}
+              <input type="hidden" name="choice_1" value="{{ first_choice_class.class_code }}" />
+              {% if second_choice_class %}
+                <input type="hidden" name="choice_2" value="{{ second_choice_class.class_code }}" />
+              {% endif %}
+
+              <h6 class="text-uppercase text-muted fw-bold mb-3 border-bottom pb-2">Applicant Information</h6>
+
+              {% comment %} logged in user route {% endcomment %}
+              {% if user.is_authenticated %}
+                <div class="alert alert-info py-2 px-3 small mb-3">
+                  <i class="fas fa-user-check me-1"></i>
+                  Logged in as <strong>{{ user.email }}</strong>. Please confirm your current employment and salary details below to calculate your applicable course fee.
+                </div>
+
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label text-muted">English Name</label>
+                    <input type="text" class="form-control bg-light" value="{{ student.english_name }}" readonly disabled />
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label text-muted">Chinese Name</label>
+                    <input type="text" class="form-control bg-light" value="{{ student.chinese_name|default:'-' }}" readonly disabled />
+                  </div>
+                </div>
+
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label text-muted">Mobile Number</label>
+                    <input type="text" class="form-control bg-light" value="{{ student.mobile }}" readonly disabled />
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label text-muted">Sex</label>
+                    <input type="text" class="form-control bg-light" value="{{ student.get_sex_display }}" readonly disabled />
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label text-muted">Residential Address</label>
+                  <input type="text" class="form-control bg-light" value="{{ student.residential_address }}" readonly disabled />
+                </div>
+              {% comment %} un-logged in user route {% endcomment %}
+              {% else %}
+                <div class="alert alert-secondary py-2 px-3 small mb-3">
+                  <i class="fas fa-info-circle me-1"></i>
+                  Already have an account? <a href="{% url 'accounts:login' %}" class="text-danger fw-bold">Log in</a> to auto-fill your profile, or fill in your details below (a student account will be created automatically for new applicants).
+                </div>
+
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label for="english_name" class="form-label">English Name <span class="text-danger">*</span></label>
+                    <input id="english_name" type="text" name="english_name" class="form-control" placeholder="e.g. Chan Tai Man" required />
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <label for="chinese_name" class="form-label">Chinese Name <small class="text-muted">(Optional)</small></label>
+                    <input id="chinese_name" type="text" name="chinese_name" class="form-control" placeholder="e.g. 陳大文" />
+                  </div>
+                </div>
+
+                <div class="row">
+                  <div class="col-md-4 mb-3">
+                    <label for="sex" class="form-label">Sex <span class="text-danger">*</span></label>
+                    <select id="sex" name="sex" class="form-select" required>
+                      <option value="" disabled selected>Select...</option>
+                      {% for value, label in sex_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="col-md-4 mb-3">
+                    <label for="hkid" class="form-label">HKID Number <span class="text-danger">*</span></label>
+                    <input id="hkid" type="text" name="hkid" class="form-control" placeholder="e.g. A1234567" required />
+                  </div>
+                  <div class="col-md-4 mb-3">
+                    <label for="mobile" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                    <input id="mobile" type="tel" name="mobile" class="form-control" placeholder="e.g. 91234567" required />
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                  <input id="email" type="email" name="email" class="form-control" placeholder="name@example.com" required />
+                </div>
+
+                <div class="mb-3">
+                  <label for="residential_address" class="form-label">Residential Address <span class="text-danger">*</span></label>
+                  <input id="residential_address" type="text" name="residential_address" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                  <label for="corresponding_address" class="form-label">Corresponding Address <small class="text-muted">(Leave blank if same as above)</small></label>
+                  <input id="corresponding_address" type="text" name="corresponding_address" class="form-control" />
+                </div>
+              {% endif %}
+              <h6 class="text-uppercase text-muted fw-bold mt-4 mb-3 border-bottom pb-2">Employment & Fee Assessment</h6>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label for="employment_status" class="form-label">Employment Status <span class="text-danger">*</span></label>
+                  <select id="employment_status" name="employment_status" class="form-select" required>
+                    <option value="" disabled {% if not student %}selected{% endif %}>Select status...</option>
+                    {% for value, label in employment_choices %}
+                      <option value="{{ value }}" {% if student and student.employment_status == value %}selected{% endif %}>
+                        {{ label }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="salary_range" class="form-label">Monthly Salary Range <span class="text-danger">*</span></label>
+                  <select id="salary_range" name="salary_range" class="form-select" required>
+                    <option value="" disabled {% if not student %}selected{% endif %}>Select salary range...</option>
+                    {% for value, label in salary_choices %}
+                      <option value="{{ value }}" {% if student and student.salary_range == value %}selected{% endif %}>
+                        {{ label }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                  <div class="form-text text-muted small mt-1">
+                    Course fees are automatically calculated based on your monthly salary range.
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-4 mt-2 form-check">
+                <input type="checkbox" class="form-check-input" id="declaration" required />
+                <label class="form-check-label small" for="declaration">
+                  I declare that the information provided above is true and accurate, and I meet the basic eligibility criteria for ERB training courses.
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-danger w-100 py-2 fw-bold">
+                <i class="fas fa-paper-plane me-1"></i> Submit Application
+              </button>
+            </form>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

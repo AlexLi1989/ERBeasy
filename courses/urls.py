@@ -13,4 +13,9 @@ urlpatterns = [
         views.class_detail_apply,
         name="class_detail_apply",
     ),
+    path(
+        "test_hub/",
+        views.test_hub,
+        name="test_hub",
+    ),
 ]

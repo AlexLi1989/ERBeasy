@@ -96,3 +96,7 @@ def class_detail_apply(request, class_id):
         "courses/class_detail_apply_step1.html",
         {"course_class": course_class, "saved": saved},
     )
+
+
+def test_hub(request, student_id):
+    pass

@@ -29,8 +29,9 @@ urlpatterns = [
     path("dashboard/edit_profile/", views.edit_profile, name="edit_profile"),
     path("apply/", views.apply_select, name="apply_select"),
     path(
-        "apply/second_choice_options/",
-        views.second_choice_options,
-        name="second_choice_options",
+        "apply/_second_choice_options/",
+        views._second_choice_options,
+        name="_second_choice_options",
     ),
+    path("apply/confirm/", views.apply_confirm, name="apply_confirm"),
 ]

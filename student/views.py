@@ -7,9 +7,15 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.crypto import get_random_string
 
+from accounts.models import User
 from accounts.views import _redirect_by_role
 from courses.models import CourseClass
+from student.emails import (
+    send_application_received_email,
+    send_auto_account_and_application_email,
+)
 
 from .models import Notification, Registration, Student
 
@@ -283,7 +289,10 @@ def apply_select(request):
         return _redirect_by_role(request.user)
     recruiting_classes = (
         CourseClass.objects.select_related("course", "school")
-        .filter(class_status="RECRUITING", reg_expiry_date__gte=timezone.localdate())
+        .filter(
+            class_status__in=["RECRUITING", "OPEN_AVAILABLE"],
+            reg_expiry_date__gte=timezone.localdate(),
+        )
         .order_by("course__course_code", "class_code")
     )
     preselected_first_choice = request.GET.get("choice_1", "").strip()
@@ -300,11 +309,14 @@ def apply_select(request):
     return render(request, "student/apply_select.html", context)
 
 
-def second_choice_options(request):
+def _second_choice_options(request):
     first_choice = request.GET.get("choice_1", "")
     recruiting_classes = (
         CourseClass.objects.select_related("course", "school")
-        .filter(class_status="RECRUITING", reg_expiry_date__gte=timezone.localdate())
+        .filter(
+            class_status__in=["RECRUITING", "OPEN_AVAILABLE"],
+            reg_expiry_date__gte=timezone.localdate(),
+        )
         .order_by("course__course_code", "class_code")
     )
     second_choice_classes = (
@@ -318,3 +330,211 @@ def second_choice_options(request):
         "first_choice": first_choice,
     }
     return render(request, "student/partials/_second_choice_options.html", context)
+
+
+def apply_confirm(request):
+    if request.user.is_authenticated and request.user.user_type != "STUDENT":
+        messages.error(request, "Only student user can apply for class.")
+        return _redirect_by_role(request.user)
+    data = request.POST if request.method == "POST" else request.GET
+    choice_1 = data.get("choice_1", "").strip()
+    choice_2 = data.get("choice_2", "").strip() or None
+    # preliminary check
+    if not choice_1 or choice_1 == choice_2:
+        messages.error(request, "Please select valid class choices.")
+        return redirect("student:apply_select")
+
+    first_choice_class = (
+        CourseClass.objects.select_related("course", "school")
+        .filter(
+            class_code=choice_1,
+            class_status__in=["RECRUITING", "OPEN_AVAILABLE"],
+            reg_expiry_date__gte=timezone.localdate(),
+        )
+        .first()
+    )
+    second_choice_class = (
+        CourseClass.objects.select_related("course", "school")
+        .filter(
+            class_code=choice_2,
+            class_status__in=["RECRUITING", "OPEN_AVAILABLE"],
+            reg_expiry_date__gte=timezone.localdate(),
+        )
+        .first()
+        if choice_2
+        else None
+    )
+    # check for class existence
+    if not first_choice_class or (choice_2 and not second_choice_class):
+        messages.error(request, "Error loading class choices.")
+        return redirect("student:apply_select")
+
+    context = {
+        "sex_choices": Student.Sex.choices,
+        "employment_choices": Student.EmploymentStatus.choices,
+        "salary_choices": Student.SalaryRange.choices,
+        "first_choice_class": first_choice_class,
+        "second_choice_class": second_choice_class,
+    }
+    if request.user.is_authenticated:
+        context["student"] = getattr(request.user, "student_profile", None)
+
+    if request.method == "GET":
+        return render(request, "student/apply_confirm.html", context)
+    new_employment_status = request.POST["employment_status"]
+    new_salary_range = request.POST["salary_range"]
+    is_new_account = False
+    temp_password = None
+    # logged in user route
+    if request.user.is_authenticated:
+        target_user = request.user
+        student = get_object_or_404(Student, user=target_user)
+    else:
+        email = request.POST["email"].strip().lower()
+        hkid = request.POST["hkid"].strip().upper()
+        hkid_hash = Student.hash_hkid(hkid)
+        existing_user = User.objects.filter(email=email).first()
+        existing_student = Student.objects.filter(hkid_hash=hkid_hash).first()
+        # check for mismatch
+        if (
+            (existing_user and not existing_student)
+            or (existing_student and not existing_user)
+            or (
+                existing_user
+                and existing_student
+                and existing_student.user != existing_user
+            )
+        ):
+            messages.error(
+                request,
+                "Email and HKID do not match with existing records.",
+            )
+            return redirect("student:apply_select")
+
+        # check for un-logged in student
+        target_user = existing_user
+        student = existing_student
+
+    # check for blacklist and duplication
+    selected_codes = [c for c in [choice_1, choice_2] if c]
+    if (
+        target_user
+        and Registration.objects.filter(
+            user=target_user, class_code__in=selected_codes
+        ).exists()
+    ):
+        messages.error(
+            request,
+            "You have already applied for one of the selected classes.",
+        )
+        return redirect("student:apply_select")
+
+    # happy path
+    with transaction.atomic():
+        if target_user is None:
+            is_new_account = True
+            temp_password = get_random_string(10)
+            english_name = request.POST["english_name"].strip()
+            mobile = request.POST["mobile"].strip()
+
+            target_user = User.objects.create_user(
+                email=email,
+                password=temp_password,
+                user_type="STUDENT",
+                user_name=english_name,
+                contact_no=mobile,
+                must_change_password=True,
+            )
+            student = Student(
+                user=target_user,
+                english_name=english_name,
+                chinese_name=request.POST.get("chinese_name", "").strip() or None,
+                sex=request.POST["sex"],
+                mobile=mobile,
+                residential_address=request.POST["residential_address"].strip(),
+                corresponding_address=(
+                    request.POST.get("corresponding_address", "").strip() or None
+                ),
+                employment_status=new_employment_status,
+                salary_range=new_salary_range,
+            )
+            student.set_hkid(hkid)
+            student.save()
+        else:
+            update_fields = []
+            if student.employment_status != new_employment_status:
+                student.employment_status = new_employment_status
+                update_fields.append("employment_status")
+            if student.salary_range != new_salary_range:
+                student.salary_range = new_salary_range
+                update_fields.append("salary_range")
+            if update_fields:
+                student.save(update_fields=update_fields)
+
+        choices_to_create = [(1, first_choice_class)]
+        if second_choice_class:
+            choices_to_create.append((2, second_choice_class))
+
+        created_registrations = []
+        date_prefix = timezone.now().strftime("%Y%m%d")
+
+        for choice_num, cls in choices_to_create:
+            if new_salary_range == "HIGH":
+                fee = cls.course.course_fee
+            elif new_salary_range == "MIDDLE":
+                fee = cls.course.course_subsidize_fee
+            else:
+                fee = Decimal("0.00")
+
+            if cls.course.test_needed:
+                test_status = "PENDING_TEST"
+                reg_status = "PENDING_TEST"
+            else:
+                test_status = "N/A"
+                reg_status = "PENDING"
+
+            reg_no = f"REG{date_prefix}{get_random_string(5).upper()}"
+            reg = Registration.objects.create(
+                registration_no=reg_no,
+                user=target_user,
+                class_code=cls.class_code,
+                choice=choice_num,
+                test_status=test_status,
+                course_fee=fee,
+                status=reg_status,
+            )
+            created_registrations.append(reg)
+
+    # send emails
+    if is_new_account:
+        send_auto_account_and_application_email(
+            target_user.email,
+            target_user.user_name,
+            temp_password,
+            created_registrations,
+        )
+    else:
+        send_application_received_email(
+            target_user.email,
+            target_user.user_name,
+            created_registrations,
+        )
+
+    request.session["recent_registration_ids"] = [
+        registration.id for registration in created_registrations
+    ]
+
+    # send user to test hub if test needed
+    if any(
+        registration.status == "PENDING_TEST" for registration in created_registrations
+    ):
+        messages.success(
+            request,
+            "Application submitted! Please complete the required entrance test(s) below.",
+        )
+        return redirect("courses:test_hub")
+
+    messages.success(request, "Application submitted successfully!")
+    if request.user.is_authenticated:
+        return redirect("student:dashboard")
+    return redirect("accounts:login")

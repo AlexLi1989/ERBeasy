@@ -115,7 +115,6 @@
             <strong>Places</strong><br />
             {{ course_class.min_students }} minimum · {{ course_class.max_students }} maximum
           </p>
-
           {% if course_class.class_status == "RECRUITING" or course_class.class_status == "OPEN_AVAILABLE" %}
             <a class="btn btn-outline-dark w-100" href="{% url 'pages:contact' %}">
               Ask about this class
@@ -126,12 +125,16 @@
             </p>
           {% endif %}
 
-          <a
-            class="btn btn-danger w-100 mt-2"
-            href="{% url 'courses:class_detail_apply' class.pk %}"
-          >
-            Apply
-          </a>
+          {% if not user.is_authenticated or user.user_type == "STUDENT" %}
+            {% if course_class.class_code and course_class.class_status == "RECRUITING" or course_class.class_code and course_class.class_status == "OPEN_AVAILABLE" %}
+            <a class="btn btn-danger w-100 mt-2" href="{% url 'student:apply_select' %}?choice_1={{ course_class.class_code }}" >Apply Now
+            </a>
+            {% else %}
+            <button type="button" class="btn btn-secondary w-100 mt-2" disabled>
+            Full / Closed
+            </button>
+            {% endif %}
+          {% endif %}
         </div>
       </div>
     </aside>
