@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Entrance Test{% endblock %}
+
+{% block content %}
+<section id="entrance-test" class="py-5">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-8 mx-auto">
+        <div class="mb-3">
+          <a href="{% url 'courses:test_hub' %}" class="text-decoration-none text-dark">
+            <i class="fas fa-arrow-left me-1"></i> Back to Test Hub
+          </a>
+        </div>
+
+        <div class="card shadow-sm">
+          <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="fas fa-pen-alt me-2"></i> Entrance Assessment</h4>
+            <span class="badge bg-danger fs-6 px-3 py-2" id="timer-badge">
+              <i class="fas fa-clock me-1"></i> Time Left: <span id="time-display">--:--</span>
+            </span>
+          </div>
+
+          <div class="card-body p-4">
+
+            <div class="alert alert-secondary py-2 px-3 small mb-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center">
+                <div>
+                  <strong>Course:</strong> {{ course_class.course.course_name|default:registration.class_code }}
+                  {% if course_class.class_name %}({{ course_class.class_name }}){% endif %}
+                </div>
+                <div>
+                  <span class="badge bg-dark">{{ registration.class_code }}</span>
+                  <span class="badge bg-secondary">Choice #{{ registration.choice }}</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="text-muted small mb-4">
+              Please complete all questions within the <strong>20-minute</strong> time limit, or the test will automatically fail when time runs out.
+            </p>
+
+            <form id="test-form" action="{% url 'courses:take_test' registration.id %}" method="POST">
+              {% csrf_token %}
+
+              {% for q in sample_test_questions %}
+                <div class="border rounded p-3 mb-4 bg-light">
+                  <h6 class="fw-bold mb-3">
+                    <span class="text-danger me-1">Q{{ forloop.counter }}.</span> {{ q.question }}
+                  </h6>
+
+                  {% for opt_key, opt_text in q.options %}
+                    <div class="form-check mb-2">
+                      <input
+                        class="form-check-input"
+                        type="radio"
+                        name="q_{{ q.id }}"
+                        id="q_{{ q.id }}_{{ opt_key }}"
+                        value="{{ opt_key }}"
+                        required
+                      />
+                      <label class="form-check-label" for="q_{{ q.id }}_{{ opt_key }}">
+                        <strong>{{ opt_key }}.</strong> {{ opt_text }}
+                      </label>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endfor %}
+
+              <div class="d-flex gap-2 pt-2">
+                <a href="{% url 'courses:test_hub' %}" class="btn btn-outline-secondary w-50">Cancel</a>
+                <button type="submit" class="btn btn-danger w-50 fw-bold">
+                  <i class="fas fa-check-circle me-1"></i> Submit Assessment
+                </button>
+              </div>
+            </form>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    let remainingSeconds = parseInt("{{ remaining_seconds|default:1200 }}", 10);
+    const timeDisplay = document.getElementById("time-display");
+    const timerBadge = document.getElementById("timer-badge");
+    const testForm = document.getElementById("test-form");
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(remainingSeconds / 60);
+      const seconds = remainingSeconds % 60;
+      timeDisplay.textContent =
+        String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+
+      if (remainingSeconds <= 60) {
+        timerBadge.classList.remove("bg-danger");
+        timerBadge.classList.add("bg-warning", "text-dark");
+      }
+    }
+
+    updateTimerDisplay();
+
+    const countdownInterval = setInterval(function () {
+      if (remainingSeconds <= 0) {
+        clearInterval(countdownInterval);
+        timeDisplay.textContent = "00:00";
+        const inputs = testForm.querySelectorAll("input[required]");
+        inputs.forEach((input) => input.removeAttribute("required"));
+
+        testForm.submit();
+      } else {
+        remainingSeconds--;
+        updateTimerDisplay();
+      }
+    }, 1000);
+  });
+</script>
+{% endblock %}

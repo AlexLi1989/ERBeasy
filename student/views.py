@@ -287,6 +287,19 @@ def apply_select(request):
     if request.user.is_authenticated and request.user.user_type != "STUDENT":
         messages.error(request, "Only student user can apply for class.")
         return _redirect_by_role(request.user)
+    # check for repeated applications again
+    if (
+        request.user.is_authenticated
+        and Registration.objects.filter(
+            user=request.user,
+            status__in=["PENDING_TEST", "PENDING", "OFFERED", "ACCEPTED"],
+        ).exists()
+    ):
+        messages.error(
+            request,
+            "You already have an active application or enrolled class in progress.",
+        )
+        return redirect("student:dashboard")
     recruiting_classes = (
         CourseClass.objects.select_related("course", "school")
         .filter(
@@ -336,6 +349,7 @@ def apply_confirm(request):
     if request.user.is_authenticated and request.user.user_type != "STUDENT":
         messages.error(request, "Only student user can apply for class.")
         return _redirect_by_role(request.user)
+
     data = request.POST if request.method == "POST" else request.GET
     choice_1 = data.get("choice_1", "").strip()
     choice_2 = data.get("choice_2", "").strip() or None
@@ -416,21 +430,33 @@ def apply_confirm(request):
         student = existing_student
 
     # check for blacklist and duplication
-    selected_codes = [c for c in [choice_1, choice_2] if c]
-    if (
-        target_user
-        and Registration.objects.filter(
+    if target_user:
+        selected_codes = [c for c in [choice_1, choice_2] if c]
+        if Registration.objects.filter(
             user=target_user, class_code__in=selected_codes
-        ).exists()
-    ):
-        messages.error(
-            request,
-            "You have already applied for one of the selected classes.",
-        )
-        return redirect("student:apply_select")
+        ).exists():
+            messages.error(
+                request,
+                "You have already applied for one of the selected classes before.",
+            )
+            return redirect("student:apply_select")
 
+        if Registration.objects.filter(
+            user=target_user,
+            status__in=["PENDING_TEST", "PENDING", "OFFERED", "ACCEPTED"],
+        ).exists():
+            messages.error(
+                request,
+                "You already have an active application or enrolled class in progress.",
+            )
+            return redirect(
+                "student:dashboard"
+                if request.user.is_authenticated
+                else "accounts:login"
+            )
     # happy path
     with transaction.atomic():
+        # first time user
         if target_user is None:
             is_new_account = True
             temp_password = get_random_string(10)
@@ -460,6 +486,7 @@ def apply_confirm(request):
             )
             student.set_hkid(hkid)
             student.save()
+        # already have student profile
         else:
             update_fields = []
             if student.employment_status != new_employment_status:
@@ -477,7 +504,7 @@ def apply_confirm(request):
 
         created_registrations = []
         date_prefix = timezone.now().strftime("%Y%m%d")
-
+        # cal for fee tier
         for choice_num, cls in choices_to_create:
             if new_salary_range == "HIGH":
                 fee = cls.course.course_fee
@@ -485,7 +512,7 @@ def apply_confirm(request):
                 fee = cls.course.course_subsidize_fee
             else:
                 fee = Decimal("0.00")
-
+            # test status
             if cls.course.test_needed:
                 test_status = "PENDING_TEST"
                 reg_status = "PENDING_TEST"
@@ -519,7 +546,7 @@ def apply_confirm(request):
             target_user.user_name,
             created_registrations,
         )
-
+    # save the registration id created just now into session for test hub's use
     request.session["recent_registration_ids"] = [
         registration.id for registration in created_registrations
     ]

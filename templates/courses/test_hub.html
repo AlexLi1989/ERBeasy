@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Entrance Test Hub{% endblock %}
+
+{% block content %}
+<section id="test-hub" class="py-5">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-8 mx-auto">
+
+        <div class="mb-3">
+          {% if user.is_authenticated %}
+            <a href="{% url 'student:dashboard' %}" class="text-decoration-none text-dark">
+              <i class="fas fa-arrow-left me-1"></i> Back to Student Dashboard
+            </a>
+          {% else %}
+            <a href="{% url 'accounts:login' %}" class="text-decoration-none text-dark">
+              <i class="fas fa-sign-in-alt me-1"></i> Go to Student Login
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="card shadow-sm">
+          <div class="card-header bg-dark text-white py-3">
+            <h4 class="mb-0"><i class="fas fa-laptop-code me-2"></i> Entrance Test Hub</h4>
+          </div>
+          <div class="card-body p-4">
+            <p class="text-muted small mb-4">
+              The course(s) listed below require a brief online entrance assessment before your application can be processed. Please complete all pending tests below.
+            </p>
+
+            {% for registration in registrations_with_test %}
+              <div class="border rounded p-3 mb-3 bg-light">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                  <div>
+                    <div class="mb-1">
+                      <span class="badge bg-secondary">Choice #{{ registration.choice }}</span>
+                      <span class="badge bg-dark">{{ registration.class_code }}</span>
+                      <span class="badge bg-warning text-dark">PENDING TEST</span>
+                    </div>
+                    <h5 class="mb-1">
+                      {{ registration.course_class.course.course_name|default:registration.class_code }}
+                      {% if registration.course_class.class_name %}
+                        <small class="text-muted">({{ registration.course_class.class_name }})</small>
+                      {% endif %}
+                    </h5>
+                    <p class="text-muted small mb-0">
+                      <i class="fas fa-school me-1"></i> {{ registration.course_class.school.school_name|default:"Partner Institution" }}
+                      {% if registration.course_class.class_start_date %}
+                        <span class="ms-2"><i class="fas fa-calendar-alt me-1"></i> Starts: {{ registration.course_class.class_start_date|date:"d M Y" }}</span>
+                      {% endif %}
+                    </p>
+                  </div>
+
+                  <div class="text-md-end text-nowrap">
+                    <a href="{% url 'courses:take_test' registration.id %}" class="btn btn-danger btn-sm px-3">
+                      <i class="fas fa-pen-alt me-1"></i> Start Test
+                    </a>
+                  </div>
+                </div>
+              </div>
+            {% empty %}
+              <div class="text-center py-4">
+                <i class="fas fa-check-circle text-success fs-1 mb-2"></i>
+                <p class="text-muted mb-3">You have completed all required entrance tests!</p>
+                {% if user.is_authenticated %}
+                  <a href="{% url 'student:dashboard' %}" class="btn btn-dark btn-sm">Return to Dashboard</a>
+                {% else %}
+                  <a href="{% url 'accounts:login' %}" class="btn btn-dark btn-sm">Log In to Your Account</a>
+                {% endif %}
+              </div>
+            {% endfor %}
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
