@@ -224,21 +224,41 @@
           <div class="card-body p-4">
             {% if saved_classes %}
               <div class="list-group list-group-flush">
-                {% for cls in saved_classes %}
-                  <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+                {% for saved_class in saved_classes %}
+                  <div class="list-group-item px-0 py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
                     <div>
-                      <span class="badge bg-secondary me-1">{{ cls.class_code }}</span>
-                      <strong>{{ cls.course.course_name }}</strong>
-                      {% if cls.class_name %}<small class="text-muted">({{ cls.class_name }})</small>{% endif %}
+                      <span class="badge bg-secondary me-1">{{ saved_class.class_code|default:"Code Pending" }}</span>
+                      <strong>
+                        <a href="{% url 'courses:class_detail' saved_class.pk %}" class="text-decoration-none text-dark">
+                          {{ saved_class.course.course_name }}
+                        </a>
+                      </strong>
+                      {% if saved_class.class_name %}<small class="text-muted">({{ saved_class.class_name }})</small>{% endif %}
                       <div class="text-muted small mt-1">
-                        <i class="fas fa-school me-1"></i> {{ cls.school.school_name }}
-                        {% if cls.class_start_date %}
-                          <span class="ms-2"><i class="fas fa-calendar-alt me-1"></i> {{ cls.class_start_date|date:"d M Y" }}</span>
+                        <i class="fas fa-school me-1"></i> {{ saved_class.school.school_name }}
+                        {% if saved_class.class_start_date %}
+                          <span class="ms-2"><i class="fas fa-calendar-alt me-1"></i> {{ saved_class.class_start_date|date:"d M Y" }}</span>
                         {% endif %}
                       </div>
                     </div>
-                    <div class="text-end">
-                      <span class="badge bg-info text-dark d-block mb-1">{{ cls.class_status }}</span>
+
+                    <div class="text-sm-end text-nowrap">
+                      <span class="badge bg-info text-dark d-inline-block mb-2">{{ saved_class.get_class_status_display }}</span>
+                      <div class="d-flex gap-2 justify-content-sm-end">
+                        {% if saved_class.class_code %}
+                          {% if saved_class.class_status == "RECRUITING" or saved_class.class_status == "OPEN_AVAILABLE" %}
+                            <a class="btn btn-danger btn-sm" href="{% url 'student:apply_select' %}?choice_1={{ saved_class.class_code }}">
+                              <i class="fas fa-paper-plane me-1"></i> Apply
+                            </a>
+                          {% endif %}
+                        {% endif %}
+                        <form action="{% url 'student:toggle_save_class' saved_class.id %}" method="POST">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-outline-secondary btn-sm" title="Remove from Saved">
+                            <i class="fas fa-trash-alt me-1"></i> Remove
+                          </button>
+                        </form>
+                      </div>
                     </div>
                   </div>
                 {% endfor %}
@@ -249,16 +269,33 @@
           </div>
         </div>
       </div>
+      </div>
       <div class="col-lg-4">
         <div class="card shadow-sm">
-          <div class="card-header bg-dark text-white py-3">
+          <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
             <h5 class="mb-0"><i class="fas fa-bell me-2"></i> Notifications</h5>
+            {% if notifications %}
+              <form action="{% url 'student:clear_notifications' %}" method="POST" onsubmit="return confirm('Clear all notifications?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm py-0 px-2" style="font-size: 0.75rem;">
+                  Clear All
+                </button>
+              </form>
+            {% endif %}
           </div>
           <div class="card-body p-3" style="max-height: 600px; overflow-y: auto;">
             {% if notifications %}
               {% for notification in notifications %}
                 <div class="border-bottom pb-3 mb-3 {% if not notification.is_read %}bg-light p-2 rounded border-start border-danger border-3{% endif %}">
-                  <p class="small mb-1">{{ notification.message }}</p>
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <p class="small mb-1">{{ notification.message }}</p>
+                    <form action="{% url 'student:delete_notification' notification.id %}" method="POST">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-link text-muted p-0 border-0" title="Delete notification" style="line-height: 1;">
+                        <i class="fas fa-times small"></i>
+                      </button>
+                    </form>
+                  </div>
                   <small class="text-muted">
                     <i class="far fa-clock me-1"></i> {{ notification.created_at|timesince }} ago
                   </small>

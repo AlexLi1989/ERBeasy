@@ -505,15 +505,15 @@ def apply_confirm(request):
         created_registrations = []
         date_prefix = timezone.now().strftime("%Y%m%d")
         # cal for fee tier
-        for choice_num, cls in choices_to_create:
+        for choice_num, course_class in choices_to_create:
             if new_salary_range == "HIGH":
-                fee = cls.course.course_fee
+                fee = course_class.course.course_fee
             elif new_salary_range == "MIDDLE":
-                fee = cls.course.course_subsidize_fee
+                fee = course_class.course.course_subsidize_fee
             else:
                 fee = Decimal("0.00")
             # test status
-            if cls.course.test_needed:
+            if course_class.course.test_needed:
                 test_status = "PENDING_TEST"
                 reg_status = "PENDING_TEST"
             else:
@@ -524,7 +524,7 @@ def apply_confirm(request):
             reg = Registration.objects.create(
                 registration_no=reg_no,
                 user=target_user,
-                class_code=cls.class_code,
+                class_code=course_class.class_code,
                 choice=choice_num,
                 test_status=test_status,
                 course_fee=fee,
@@ -565,3 +565,34 @@ def apply_confirm(request):
     if request.user.is_authenticated:
         return redirect("student:dashboard")
     return redirect("accounts:login")
+
+
+@login_required
+def toggle_save_class(request, class_id):
+    user = request.user
+    if request.method == "POST" and user.user_type == "STUDENT":
+        course_class = get_object_or_404(CourseClass, pk=class_id)
+        if user.saved_classes.filter(pk=class_id).exists():
+            user.saved_classes.remove(course_class)
+        else:
+            user.saved_classes.add(course_class)
+
+    return redirect(request.META.get("HTTP_REFERER") or "student:dashboard")
+
+
+@login_required
+def delete_notification(request, notification_id):
+    if request.method == "POST":
+        notification = get_object_or_404(
+            Notification, pk=notification_id, recipient=request.user
+        )
+        notification.delete()
+    return redirect(request.META.get("HTTP_REFERER") or "student:dashboard")
+
+
+@login_required
+def clear_notifications(request):
+    if request.method == "POST":
+        Notification.objects.filter(recipient=request.user).delete()
+        messages.info(request, "All notifications cleared.")
+    return redirect(request.META.get("HTTP_REFERER") or "student:dashboard")

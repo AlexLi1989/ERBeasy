@@ -23,6 +23,12 @@ def index(request):
         .order_by("class_start_date")[:6]
     )
     announcements = Announcement.objects.filter(is_active=True)[:4]
+    categories = (
+        Course.objects.exclude(category="")
+        .values_list("category", flat=True)
+        .distinct()
+        .order_by("category")[:3]
+    )
     return render(
         request,
         "pages/index.html",
@@ -30,21 +36,27 @@ def index(request):
             "featured_courses": featured_courses,
             "upcoming_classes": upcoming_classes,
             "announcements": announcements,
+            "categories": categories,
         },
     )
 
 
 def news(request):
     # Michael add announcements
-    announcements = Announcement.objects.filter(is_active=True).order_by("-published_at")
+    announcements = Announcement.objects.filter(is_active=True).order_by(
+        "-published_at"
+    )
     ## org ## paginator = Paginator(Announcement.objects.filter(is_active=True), 10)
     # Michael modify paginator
-    paginator = Paginator(Announcement.objects.filter(is_active=True).order_by("-published_at"), 6)
+    paginator = Paginator(
+        Announcement.objects.filter(is_active=True).order_by("-published_at"), 6
+    )
     return render(
         request,
         "pages/news.html",
-        {"page_obj": paginator.get_page(request.GET.get("page")),
-        "announcements": announcements,
+        {
+            "page_obj": paginator.get_page(request.GET.get("page")),
+            "announcements": announcements,
         },
     )
 

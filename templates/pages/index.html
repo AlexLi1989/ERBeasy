@@ -45,26 +45,23 @@
   </div>
 
   <div class="row g-3">
-    <div class="col-md-4">
-      <a class="card card-body h-100 text-decoration-none" href="{% url 'courses:list' %}">
-        <h3 class="h5">Placement-tied training</h3>
-        <p class="text-body-secondary mb-0">Build job-ready skills through vocational training.</p>
-      </a>
-    </div>
-
-    <div class="col-md-4">
-      <a class="card card-body h-100 text-decoration-none" href="{% url 'courses:list' %}">
-        <h3 class="h5">Skills upgrading</h3>
-        <p class="text-body-secondary mb-0">Strengthen your skills for changing workplace needs.</p>
-      </a>
-    </div>
-
-    <div class="col-md-4">
-      <a class="card card-body h-100 text-decoration-none" href="{% url 'courses:list' %}">
-        <h3 class="h5">Generic skills</h3>
-        <p class="text-body-secondary mb-0">Explore transferable language, digital and workplace skills.</p>
-      </a>
-    </div>
+    {% for category in categories %}
+      <div class="col-md-4">
+        <a
+          class="card card-body h-100 text-decoration-none"
+          href="{% url 'courses:list' %}?category={{ category|urlencode }}"
+        >
+          <h3 class="h5">{{ category }}</h3>
+          <p class="text-body-secondary mb-0">
+            Browse available training courses and classes in {{ category }}.
+          </p>
+        </a>
+      </div>
+    {% empty %}
+      <div class="col">
+        <p class="text-body-secondary">Course categories will appear here once courses are published.</p>
+      </div>
+    {% endfor %}
   </div>
 </section>
 

@@ -79,28 +79,12 @@ def class_detail(request, pk):
     )
     saved = (
         request.user.is_authenticated
+        and request.user.user_type == "STUDENT"
         and request.user.saved_classes.filter(pk=course_class.pk).exists()
     )
     return render(
         request,
         "courses/class_detail.html",
-        {"course_class": course_class, "saved": saved},
-    )
-
-
-def class_detail_apply(request, class_id):
-    course_class = get_object_or_404(
-        CourseClass.objects.select_related("course", "school"),
-        pk=class_id,
-        class_status__in=PUBLIC_CLASS_STATUSES,
-    )
-    saved = (
-        request.user.is_authenticated
-        and request.user.saved_classes.filter(pk=course_class.pk).exists()
-    )
-    return render(
-        request,
-        "courses/class_detail_apply_step1.html",
         {"course_class": course_class, "saved": saved},
     )
 

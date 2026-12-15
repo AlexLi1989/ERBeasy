@@ -34,4 +34,19 @@ urlpatterns = [
         name="_second_choice_options",
     ),
     path("apply/confirm/", views.apply_confirm, name="apply_confirm"),
+    path(
+        "classes/<int:class_id>/toggle_save/",
+        views.toggle_save_class,
+        name="toggle_save_class",
+    ),
+    path(
+        "notifications/<int:notification_id>/delete/",
+        views.delete_notification,
+        name="delete_notification",
+    ),
+    path(
+        "notifications/clear/",
+        views.clear_notifications,
+        name="clear_notifications",
+    ),
 ]

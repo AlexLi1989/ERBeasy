@@ -29,70 +29,70 @@
             <h5 class="mb-0"><i class="fas fa-chalkboard-teacher me-2"></i> Managed Classes ({{ course_classes|length }})</h5>
           </div>
           <div class="card-body p-4">
-            {% for cls in course_classes %}
-              <div class="border rounded p-3 mb-3 {% if cls.class_status == 'READY_FOR_CONFIRMATION' %}border-danger bg-light{% endif %}">
+            {% for course_class in course_classes %}
+              <div class="border rounded p-3 mb-3 {% if course_class.class_status == 'READY_FOR_CONFIRMATION' %}border-danger bg-light{% endif %}">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                   <div>
-                    {% if cls.class_code %}
-                      <span class="badge bg-dark mb-1">{{ cls.class_code }}</span>
+                    {% if course_class.class_code %}
+                      <span class="badge bg-dark mb-1">{{ course_class.class_code }}</span>
                     {% else %}
                       <span class="badge bg-secondary mb-1">Code Pending</span>
                     {% endif %}
-                    <span class="badge bg-light text-dark border mb-1">{{ cls.course.course_code }}</span>
+                    <span class="badge bg-light text-dark border mb-1">{{ course_class.course.course_code }}</span>
                     <h5 class="mb-1">
-                      {{ cls.course.course_name }}
-                      <small class="text-muted">({{ cls.class_name }})</small>
+                      {{ course_class.course.course_name }}
+                      <small class="text-muted">({{ course_class.class_name }})</small>
                     </h5>
                     <p class="text-muted small mb-0">
-                      <i class="fas fa-user me-1"></i> Teacher: {{ cls.teacher }}
-                      <span class="ms-2"><i class="fas fa-map-marker-alt me-1"></i> {{ cls.venue }}</span>
+                      <i class="fas fa-user me-1"></i> Teacher: {{ course_class.teacher }}
+                      <span class="ms-2"><i class="fas fa-map-marker-alt me-1"></i> {{ course_class.venue }}</span>
                     </p>
                     <p class="text-muted small mb-0 mt-1">
-                      <i class="fas fa-calendar-alt me-1"></i> Period: {{ cls.class_start_date|date:"d M Y" }} – {{ cls.class_end_date|date:"d M Y" }}
-                      <span class="ms-2"><i class="fas fa-hourglass-end me-1"></i> Reg Deadline: {{ cls.reg_expiry_date|date:"d M Y" }}</span>
+                      <i class="fas fa-calendar-alt me-1"></i> Period: {{ course_class.class_start_date|date:"d M Y" }} – {{ course_class.class_end_date|date:"d M Y" }}
+                      <span class="ms-2"><i class="fas fa-hourglass-end me-1"></i> Reg Deadline: {{ course_class.reg_expiry_date|date:"d M Y" }}</span>
                     </p>
                   </div>
                   <div class="text-end">
-                    {% if cls.class_status == "PENDING_APPROVAL" %}
+                    {% if course_class.class_status == "PENDING_APPROVAL" %}
                       <span class="badge bg-secondary">PENDING APPROVAL</span>
-                    {% elif cls.class_status == "RECRUITING" %}
+                    {% elif course_class.class_status == "RECRUITING" %}
                       <span class="badge bg-info text-dark">RECRUITING</span>
-                    {% elif cls.class_status == "READY_FOR_CONFIRMATION" %}
+                    {% elif course_class.class_status == "READY_FOR_CONFIRMATION" %}
                       <span class="badge bg-danger fs-6">READY FOR CONFIRMATION</span>
-                    {% elif cls.class_status == "SENDING_CONFIRMATIONS" %}
+                    {% elif course_class.class_status == "SENDING_CONFIRMATIONS" %}
                       <span class="badge bg-warning text-dark">SENDING CONFIRMATIONS</span>
-                    {% elif cls.class_status == "OPEN_AVAILABLE" %}
+                    {% elif course_class.class_status == "OPEN_AVAILABLE" %}
                       <span class="badge bg-success">OPEN (AVAILABLE)</span>
-                    {% elif cls.class_status == "OPEN_FULL" %}
+                    {% elif course_class.class_status == "OPEN_FULL" %}
                       <span class="badge bg-primary">OPEN (FULL)</span>
                     {% else %}
-                      <span class="badge bg-dark">{{ cls.class_status }}</span>
+                      <span class="badge bg-dark">{{ course_class.class_status }}</span>
                     {% endif %}
                   </div>
                 </div>
                 <div class="row text-center bg-white border rounded py-2 my-3 mx-0 small">
                   <div class="col-4 border-end">
                     <span class="text-muted d-block">Pending</span>
-                    <strong class="fs-6 text-warning">{{ cls.pending_count }}</strong>
+                    <strong class="fs-6 text-warning">{{ course_class.pending_count }}</strong>
                   </div>
                   <div class="col-4 border-end">
                     <span class="text-muted d-block">Offered</span>
-                    <strong class="fs-6 text-primary">{{ cls.offered_count }}</strong>
+                    <strong class="fs-6 text-primary">{{ course_class.offered_count }}</strong>
                   </div>
                   <div class="col-4">
                     <span class="text-muted d-block">Enrolled / Cap</span>
-                    <strong class="fs-6 text-success">{{ cls.accepted_count }} / {{ cls.max_students }}</strong>
-                    <span class="text-muted d-block" style="font-size: 0.7rem;">(Min: {{ cls.min_students }})</span>
+                    <strong class="fs-6 text-success">{{ course_class.accepted_count }} / {{ course_class.max_students }}</strong>
+                    <span class="text-muted d-block" style="font-size: 0.7rem;">(Min: {{ course_class.min_students }})</span>
                   </div>
                 </div>
-                {% if cls.class_status == "PENDING_APPROVAL" %}
+                {% if course_class.class_status == "PENDING_APPROVAL" %}
                   <div class="text-end pt-2 border-top">
-                    <a href="{% url 'school:edit_class' cls.id %}" class="btn btn-outline-dark btn-sm">
+                    <a href="{% url 'school:edit_class' course_class.id %}" class="btn btn-outline-dark btn-sm">
                       <i class="fas fa-edit me-1"></i> Edit Class Details
                     </a>
                   </div>
 
-                {% elif cls.class_status == "READY_FOR_CONFIRMATION" %}
+                {% elif course_class.class_status == "READY_FOR_CONFIRMATION" %}
                   <div class="alert alert-warning py-2 px-3 small mb-2">
                     <i class="fas fa-bell me-1"></i>
                     Minimum student requirement met! Please confirm to start sending offers to students.
@@ -103,9 +103,9 @@
                       class="btn btn-danger btn-sm"
                       data-bs-toggle="modal"
                       data-bs-target="#confirmActionModal"
-                      data-action-url="{% url 'school:send_confirmation' cls.id %}"
+                      data-action-url="{% url 'school:send_confirmation' course_class.id %}"
                       data-modal-title="Confirm Class & Send Offers"
-                      data-modal-message="Confirm opening '{{ cls.course.course_name }} ({{ cls.class_name }})'? This will immediately send course offers to the top {{ cls.max_students }} pending students."
+                      data-modal-message="Confirm opening '{{ course_class.course.course_name }} ({{ course_class.class_name }})'? This will immediately send course offers to the top {{ course_class.max_students }} pending students."
                       data-btn-text="Yes, Send Offers"
                       data-btn-class="btn-danger"
                     >
