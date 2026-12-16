@@ -7,7 +7,11 @@ from django.utils import timezone
 from courses.models import CourseClass
 from student.models import Notification
 
-from .emails import send_class_approval_request_email, send_student_confirmation_email
+from .emails import (
+    send_class_approval_request_email,
+    send_class_approved_by_erb_email,
+    send_student_confirmation_email,
+)
 from .models import Registration
 
 
@@ -44,6 +48,49 @@ def _issue_offer(registration, course_class):
         class_name,
         deadline_str,
     )
+
+
+# signal trigger for auto notification when pending class approved by erb admin
+@receiver(pre_save, sender=CourseClass)
+def course_class_old_status(sender, instance, **kwargs):
+    if instance.pk:
+        old_instance = CourseClass.objects.get(pk=instance.pk)
+        instance._old_status = old_instance.class_status
+
+
+@receiver(post_save, sender=CourseClass)
+def course_class_approved_by_erb_admin(sender, instance, **kwargs):
+    old_status = getattr(instance, "_old_status", None)
+    if (
+        old_status != instance.class_status
+        and old_status == "PENDING_APPROVAL"
+        and instance.class_status == "RECRUITING"
+    ):
+        course_class = CourseClass.objects.select_related("course", "school").get(
+            pk=instance.pk
+        )
+        school_admins = course_class.school.users.filter(
+            user_type="SCHOOL_ADMIN", is_active=True
+        )
+        course_name = course_class.course.course_name
+        course_class_name = course_class.class_name
+        course_class_code = course_class.class_code
+        class_label = (
+            f"{course_class_name} {course_class_code}"
+            if course_class_code
+            else course_class_name
+        )
+        for school_admin in school_admins:
+            Notification.objects.create(
+                recipient=school_admin,
+                message=f"Your class 「'{class_label}' ({course_name})」 has been approved by ERB and is now recruiting.",
+            )
+            send_class_approved_by_erb_email(
+                school_admin.email,
+                school_admin.user_name,
+                class_label,
+                course_name,
+            )
 
 
 # signal trigger for auto notification to school admin when class met min pending students, or auto offering to new pending student if already recruiting

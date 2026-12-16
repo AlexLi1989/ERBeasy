@@ -128,3 +128,25 @@ def send_application_received_email(student_email, user_name, registrations):
         recipient_list=[student_email],
         fail_silently=False,
     )
+
+
+def send_class_approved_by_erb_email(
+    recipient_email, recipient_name, class_label, course_name
+):
+    subject = f"[ERBeasy] Class Approved: {class_label} ({course_name})"
+    message = (
+        f"Dear {recipient_name},\n\n"
+        f"Good news! Your proposed class '{class_label}' for the course "
+        f"'{course_name}' has been approved by ERB Admin.\n\n"
+        f"The class status is now set to RECRUITING and is open for student registration. "
+        f"You can monitor enrollment progress and student numbers anytime on your School Dashboard.\n\n"
+        f"Best regards,\n"
+        f"ERBeasy Administration Team"
+    )
+    send_mail(
+        subject=subject,
+        message=message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[recipient_email],
+        fail_silently=False,
+    )
