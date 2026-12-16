@@ -108,15 +108,7 @@
               </td>
               <td>{{ class.venue }}</td>
               <td>
-                {% if class.class_status == "RECRUITING" %}
-                  <span class="badge bg-info text-dark">{{ class.get_class_status_display }}</span>
-                {% elif class.class_status == "OPEN_AVAILABLE" %}
-                  <span class="badge bg-success">{{ class.get_class_status_display }}</span>
-                {% elif class.class_status == "OPEN_FULL" %}
-                  <span class="badge bg-primary">{{ class.get_class_status_display }}</span>
-                {% else %}
-                  <span class="badge bg-secondary">{{ class.get_class_status_display }}</span>
-                {% endif %}
+                <span class="badge {{ class.public_status_badge_class }}">{{ class.public_status_label }}</span>
               </td>
               <td class="text-end text-nowrap">
                 <a
