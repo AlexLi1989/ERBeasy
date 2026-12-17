@@ -195,3 +195,21 @@ def send_confirmation(request, class_id):
         return redirect("school:dashboard")
     else:
         return redirect("school:dashboard")
+
+
+@login_required
+def delete_notification(request, notification_id):
+    if request.method == "POST":
+        notification = get_object_or_404(
+            Notification, pk=notification_id, recipient=request.user
+        )
+        notification.delete()
+    return redirect(request.META.get("HTTP_REFERER") or "school:dashboard")
+
+
+@login_required
+def clear_notifications(request):
+    if request.method == "POST":
+        Notification.objects.filter(recipient=request.user).delete()
+        messages.info(request, "All notifications cleared.")
+    return redirect(request.META.get("HTTP_REFERER") or "school:dashboard")

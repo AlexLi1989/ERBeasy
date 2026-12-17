@@ -1,11 +1,14 @@
 from decimal import Decimal
 
+import stripe
+from django.conf import settings
 from django.contrib import auth, messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import get_random_string
 
@@ -63,6 +66,7 @@ def dashboard(request):
     return render(request, "student/dashboard.html", context)
 
 
+# registration crud
 @login_required
 def drop_registration(request, registration_id):
     if request.user.user_type != "STUDENT" or request.user.must_change_password:
@@ -141,36 +145,69 @@ def confirm_offer_with_payment(request, registration_id):
     if request.user.user_type != "STUDENT" or request.user.must_change_password:
         return _redirect_by_role(request.user)
     if request.method == "POST":
+        now = timezone.now()
         registration = get_object_or_404(
             Registration, pk=registration_id, user=request.user
         )
+        # not fit requirement
         if (
-            registration.status == "OFFERED"
-            and registration.course_fee > 0
-            and registration.offer_expires_at > now
+            registration.status != "OFFERED"
+            and registration.course_fee <= 0
+            and registration.offer_expires_at <= now
         ):
-            # stripe payment logic here
-            # successful route
-            registration.status = "ACCEPTED"
-            registration.payment_status = "PAID"
-            registration.pay_amount = registration.course_fee
-            registration.payment_date = timezone.now()
-            registration.pay_by = "stripe"  # insert stripe result?
-            registration.save(
-                update_fields=[
-                    "status",
-                    "payment_status",
-                    "pay_amount",
-                    "payment_date",
-                    "pay_by",
-                ]
-            )
-            messages.info(request, "Payment received and class offer confirmed.")
-            return redirect("student:dashboard")
-            # failed route
-        else:
             messages.error(request, "Cannot confirm this offer.")
             return redirect("student:dashboard")
+        course_class = (
+            CourseClass.objects.select_related("course")
+            .filter(class_code=registration.class_code)
+            .first()
+        )
+        if not course_class:
+            messages.error(request, "Invalid class record. Please try again later.")
+            return redirect("student:dashboard")
+        if course_class and course_class.class_status in [
+            "SENDING_CONFIRMATIONS",
+            "OPEN_AVAILABLE",
+        ]:
+            item_name = f"{course_class.course.course_name} ({course_class.class_name})"
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            success_base = request.build_absolute_uri(
+                reverse("student:payment_success", args=[registration.id])
+            )
+            cancel_url = request.build_absolute_uri(
+                reverse("student:payment_cancel", args=[registration.id])
+            )
+
+            try:
+                checkout_session = stripe.checkout.Session.create(
+                    # payment_method_types=["card"],
+                    # take away this line will enables dynamic payment method
+                    line_items=[
+                        {
+                            "price_data": {
+                                "currency": "hkd",
+                                "unit_amount": int(registration.course_fee * 100),
+                                "product_data": {
+                                    "name": item_name,
+                                    "description": f"Class Code: {registration.class_code}",
+                                },
+                            },
+                            "quantity": 1,
+                        }
+                    ],
+                    mode="payment",
+                    customer_email=request.user.email,
+                    metadata={
+                        "registration_id": str(registration.id),
+                        "user_id": str(request.user.id),
+                    },
+                    success_url=f"{success_base}?session_id={{CHECKOUT_SESSION_ID}}",
+                    cancel_url=cancel_url,
+                )
+                return redirect(checkout_session.url, code=303)
+            except Exception as e:
+                messages.error(request, f"Stripe payment initialization failed: {e!s}")
+                return redirect("student:dashboard")
 
     else:
         return redirect("student:dashboard")
@@ -282,6 +319,7 @@ def edit_profile(request):
         return render(request, "student/edit_profile.html", context)
 
 
+# apply route
 def apply_select(request):
     # kick non student user back to their dashboard from applying class
     if request.user.is_authenticated and request.user.user_type != "STUDENT":
@@ -395,6 +433,7 @@ def apply_confirm(request):
 
     if request.method == "GET":
         return render(request, "student/apply_confirm.html", context)
+
     new_employment_status = request.POST["employment_status"]
     new_salary_range = request.POST["salary_range"]
     is_new_account = False
@@ -454,6 +493,7 @@ def apply_confirm(request):
                 if request.user.is_authenticated
                 else "accounts:login"
             )
+
     # happy path
     with transaction.atomic():
         # first time user
@@ -504,7 +544,7 @@ def apply_confirm(request):
 
         created_registrations = []
         date_prefix = timezone.now().strftime("%Y%m%d")
-        # cal for fee tier
+        # cal for fee tier and payment status
         for choice_num, course_class in choices_to_create:
             if new_salary_range == "HIGH":
                 fee = course_class.course.course_fee
@@ -512,6 +552,13 @@ def apply_confirm(request):
                 fee = course_class.course.course_subsidize_fee
             else:
                 fee = Decimal("0.00")
+
+            payment_status = (
+                Registration.PaymentStatus.NOT_REQUIRED
+                if fee == Decimal("0.00")
+                else Registration.PaymentStatus.UNPAID
+            )
+
             # test status
             if course_class.course.test_needed:
                 test_status = "PENDING_TEST"
@@ -528,6 +575,7 @@ def apply_confirm(request):
                 choice=choice_num,
                 test_status=test_status,
                 course_fee=fee,
+                payment_status=payment_status,
                 status=reg_status,
             )
             created_registrations.append(reg)
@@ -580,6 +628,7 @@ def toggle_save_class(request, class_id):
     return redirect(request.META.get("HTTP_REFERER") or "student:dashboard")
 
 
+# notification crud
 @login_required
 def delete_notification(request, notification_id):
     if request.method == "POST":
@@ -596,3 +645,64 @@ def clear_notifications(request):
         Notification.objects.filter(recipient=request.user).delete()
         messages.info(request, "All notifications cleared.")
     return redirect(request.META.get("HTTP_REFERER") or "student:dashboard")
+
+
+# stripe logic
+@login_required
+def payment_success(request, registration_id):
+    if request.user.user_type != "STUDENT" or request.user.must_change_password:
+        return _redirect_by_role(request.user)
+
+    registration = get_object_or_404(
+        Registration, pk=registration_id, user=request.user
+    )
+    # redirect away if user f5 success page
+    if registration.status == "ACCEPTED" and registration.payment_status == "PAID":
+        return redirect("student:dashboard")
+
+    session_id = request.GET.get("session_id")
+    if not session_id:
+        messages.error(request, "Missing payment verification session.")
+        return redirect("student:dashboard")
+    # double confirm with stripe server
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    try:
+        session = stripe.checkout.Session.retrieve(session_id)
+        if session.payment_status == "paid" and session.metadata.to_dict().get(
+            "registration_id"
+        ) == str(registration.id):
+            registration.status = "ACCEPTED"
+            registration.payment_status = "PAID"
+            registration.pay_amount = registration.course_fee
+            registration.payment_date = timezone.now()
+            registration.pay_by = "Stripe"
+            registration.save(
+                update_fields=[
+                    "status",
+                    "payment_status",
+                    "pay_amount",
+                    "payment_date",
+                    "pay_by",
+                ]
+            )
+            messages.success(
+                request, "Payment successful and class enrollment is confirmed."
+            )
+        else:
+            messages.error(request, "Payment verification failed.")
+    except Exception as e:
+        messages.error(request, f"Error verifying payment: {e!s}")
+
+    return redirect("student:dashboard")
+
+
+@login_required
+def payment_cancel(request, registration_id):
+    if request.user.user_type != "STUDENT" or request.user.must_change_password:
+        return _redirect_by_role(request.user)
+
+    messages.warning(
+        request,
+        "Payment cancelled.",
+    )
+    return redirect("student:dashboard")

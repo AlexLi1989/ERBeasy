@@ -17,9 +17,9 @@ class Student(models.Model):
         UNEMPLOYED_NON_ENGAGED = "UNEMPLOYED_NON_ENGAGED", "Unemployed / Non-engaged"
 
     class SalaryRange(models.TextChoices):
-        LOW = "LOW", "Low"
-        MIDDLE = "MIDDLE", "Middle"
-        HIGH = "HIGH", "High"
+        LOW = "LOW", "Below or equal to HK$15,000 (≤ $15,000)"
+        MIDDLE = "MIDDLE", "HK$15,001 – HK$23,500 ($15,001 – ≤ $23,500)"
+        HIGH = "HIGH", "HK$23,501 or above (> $23,500)"
 
     student_no = models.CharField(
         max_length=20,

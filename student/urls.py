@@ -6,6 +6,7 @@ app_name = "student"
 
 urlpatterns = [
     path("dashboard/", views.dashboard, name="dashboard"),
+    # registration crud
     path(
         "registrations/<int:registration_id>/drop/",
         views.drop_registration,
@@ -26,7 +27,19 @@ urlpatterns = [
         views.confirm_offer_with_payment,
         name="confirm_offer_with_payment",
     ),
+    # stripe path
+    path(
+        "registrations/<int:registration_id>/payment_success/",
+        views.payment_success,
+        name="payment_success",
+    ),
+    path(
+        "registrations/<int:registration_id>/payment_cancel/",
+        views.payment_cancel,
+        name="payment_cancel",
+    ),
     path("dashboard/edit_profile/", views.edit_profile, name="edit_profile"),
+    # apply route
     path("apply/", views.apply_select, name="apply_select"),
     path(
         "apply/_second_choice_options/",
@@ -39,6 +52,7 @@ urlpatterns = [
         views.toggle_save_class,
         name="toggle_save_class",
     ),
+    # notification crud
     path(
         "notifications/<int:notification_id>/delete/",
         views.delete_notification,
