@@ -18,7 +18,7 @@ class Student(models.Model):
 
     class SalaryRange(models.TextChoices):
         LOW = "LOW", "Below or equal to HK$15,000 (≤ $15,000)"
-        MIDDLE = "MIDDLE", "HK$15,001 – HK$23,500 ($15,001 – ≤ $23,500)"
+        MIDDLE = "MIDDLE", "HK$15,001 – HK$23,500"
         HIGH = "HIGH", "HK$23,501 or above (> $23,500)"
 
     student_no = models.CharField(
