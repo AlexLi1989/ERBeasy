@@ -440,45 +440,48 @@ flowchart TD
 ```
 ---
 ### 全站路由與端點一覽 (URL & Endpoints)
+```
+### 全站路由與端點一覽 (URL & Endpoints)
 
-• "/", GET, 首頁（熱門分類、精選課程與最新消息輪播）
-• "/news/", GET, 最新消息總覽頁（分頁列表）
-• "/news/<int:announcement_id>/", GET, 單篇公告詳情頁
-• "/search/", GET, 全站搜尋結果頁（支援關鍵字檢索及瀏覽全部公開班別）
-• "/how-it-works/", GET, 報名流程指南與常見問題 (FAQ) 頁
-• "/contact/", GET, 聯絡我們與合作加盟查詢頁
-• "/courses/", GET, 課程目錄總覽與多條件篩選頁
-• "/courses/<str:course_code>/", GET, 課程詳情與跨校開辦班別比較頁
-• "/courses/class/<int:pk>/", GET, 單一開辦班別詳情與報名須知頁
-• "/schools/", GET, 合作學校機構目錄總覽頁
-• "/schools/<str:school_code>/", GET, 單一學校詳情、GLightbox 校園相簿與開班列表頁
-• "/accounts/login/", GET / POST, 系統統一登入頁（依角色自動分流主控台）
-• "/accounts/logout/", POST, 登出並清除工作階段
-• "/accounts/register/", GET / POST, 學生手動註冊帳號頁（含 HKID 加密建檔）
-• "/accounts/change-password/", GET / POST, 首次登入臨時密碼強制重設與主動改密頁
-• "/student/apply/", GET, 報名第一步：挑選課程及第 1／第 2 志願頁
-• "/student/apply/_second_choice_options/", GET (HTMX), 動態載入排除第 1 志願後的第 2 志願下拉選單片段
-• "/student/apply/confirm/", GET / POST, 報名第二步：填寫個人資料、計算學費及自動開戶建檔
-• "/courses/test-hub/", GET, 入學測試中心分流頁（顯示第 1、第 2 志願待測狀態）
-• "/courses/test/<int:registration_id>/", GET / POST, 20 分鐘防作弊限時線上入學測驗頁
-• "/student/dashboard/", GET, 學生個人主控台（進行中志願、已入讀課程、歷史紀錄、願望清單與通知）
-• "/student/dashboard/edit_profile/", GET / POST, 學生修改聯絡資料、就業與薪金級別頁
-• "/student/registrations/<int:registration_id>/drop/", POST, 學生主動退出進行中志願（PENDING / PENDING_TEST）
-• "/student/registrations/<int:registration_id>/decline/", POST, 學生拒絕預留學額（觸發 Signal 候補遞補）
-• "/student/registrations/<int:registration_id>/confirm_free/", POST, 全額豁免學員二次確認接受錄取（ACCEPTED）
-• "/student/registrations/<int:registration_id>/confirm_pay/", POST, 建立 Stripe Checkout Session 並跳轉託管結帳頁
-• "/student/registrations/<int:registration_id>/payment_success/", GET, Stripe 付款成功回調與 Session.retrieve 雙重核實端點
-• "/student/registrations/<int:registration_id>/payment_cancel/", GET, Stripe 付款取消返回提示端點
-• "/student/classes/<int:class_id>/toggle_save/", POST, 加入或移除願望清單收藏班別
-• "/student/notifications/<int:notification_id>/delete/", POST, 刪除單筆站內通知
-• "/student/notifications/clear/", POST, 一鍵清空所有站內通知
-• "/school/dashboard/", GET, 學校代表主控台（開班數據統計、開班列表與錄取學生名單）
-• "/school/profile/edit/", GET / POST, 編輯學校資料與拖放上傳封面主圖／6 張校園相簿（Cloudinary）
-• "/school/classes/create/", GET / POST, 學校代表提交新開班申請表單
-• "/school/classes/<int:class_id>/edit/", GET / POST, 學校代表修改待審批（PENDING_APPROVAL）班別資料
-• "/school/classes/<int:class_id>/send_confirmation/", POST, 學校代表核准已達標班別並發送錄取確認信
-• "/admin/", GET / POST, Django 總管理員後台（管理課程、學校、公告、批量審批開班及記錄原因日誌）
+* `"/"`, `GET`, 首頁（熱門分類、精選課程與最新消息輪播）
+* `"/news/"`, `GET`, 最新消息總覽頁（分頁列表）
+* `"/news/<int:announcement_id>/"`, `GET`, 單篇公告詳情頁
+* `"/search/"`, `GET`, 全站搜尋結果頁（支援關鍵字檢索及瀏覽全部公開班別）
+* `"/how-it-works/"`, `GET`, 報名流程指南與常見問題 (FAQ) 頁
+* `"/contact/"`, `GET`, 聯絡我們與合作加盟查詢頁
+* `"/courses/"`, `GET`, 課程目錄總覽與多條件篩選頁
+* `"/courses/<str:course_code>/"`, `GET`, 課程詳情與跨校開辦班別比較頁
+* `"/courses/class/<int:pk>/"`, `GET`, 單一開辦班別詳情與報名須知頁
+* `"/schools/"`, `GET`, 合作學校機構目錄總覽頁
+* `"/schools/<str:school_code>/"`, `GET`, 單一學校詳情、GLightbox 校園相簿與開班列表頁
+* `"/accounts/login/"`, `GET / POST`, 系統統一登入頁（依角色自動分流主控台）
+* `"/accounts/logout/"`, `POST`, 登出並清除工作階段
+* `"/accounts/register/"`, `GET / POST`, 學生手動註冊帳號頁（含 HKID 加密建檔）
+* `"/accounts/change-password/"`, `GET / POST`, 首次登入臨時密碼強制重設與主動改密頁
+* `"/student/apply/"`, `GET`, 報名第一步：挑選課程及第 1／第 2 志願頁
+* `"/student/apply/_second_choice_options/"`, `GET (HTMX)`, 動態載入排除第 1 志願後的第 2 志願下拉選單片段
+* `"/student/apply/confirm/"`, `GET / POST`, 報名第二步：填寫個人資料、計算學費及自動開戶建檔
+* `"/courses/test-hub/"`, `GET`, 入學測試中心分流頁（顯示第 1、第 2 志願待測狀態）
+* `"/courses/test/<int:registration_id>/"`, `GET / POST`, 20 分鐘防作弊限時線上入學測驗頁
+* `"/student/dashboard/"`, `GET`, 學生個人主控台（進行中志願、已入讀課程、歷史紀錄、願望清單與通知）
+* `"/student/dashboard/edit_profile/"`, `GET / POST`, 學生修改聯絡資料、就業與薪金級別頁
+* `"/student/registrations/<int:registration_id>/drop/"`, `POST`, 學生主動退出進行中志願（PENDING / PENDING_TEST）
+* `"/student/registrations/<int:registration_id>/decline/"`, `POST`, 學生拒絕預留學額（觸發 Signal 候補遞補）
+* `"/student/registrations/<int:registration_id>/confirm_free/"`, `POST`, 全額豁免學員二次確認接受錄取（ACCEPTED）
+* `"/student/registrations/<int:registration_id>/confirm_pay/"`, `POST`, 建立 Stripe Checkout Session 並跳轉託管結帳頁
+* `"/student/registrations/<int:registration_id>/payment_success/"`, `GET`, Stripe 付款成功回調與 `Session.retrieve` 雙重核實端點
+* `"/student/registrations/<int:registration_id>/payment_cancel/"`, `GET`, Stripe 付款取消返回提示端點
+* `"/student/classes/<int:class_id>/toggle_save/"`, `POST`, 加入或移除願望清單收藏班別
+* `"/student/notifications/<int:notification_id>/delete/"`, `POST`, 刪除單筆站內通知
+* `"/student/notifications/clear/"`, `POST`, 一鍵清空所有站內通知
+* `"/school/dashboard/"`, `GET`, 學校代表主控台（開班數據統計、開班列表與錄取學生名單）
+* `"/school/profile/edit/"`, `GET / POST`, 編輯學校資料與拖放上傳封面主圖／6 張校園相簿（Cloudinary）
+* `"/school/classes/create/"`, `GET / POST`, 學校代表提交新開班申請表單
+* `"/school/classes/<int:class_id>/edit/"`, `GET / POST`, 學校代表修改待審批（PENDING_APPROVAL）班別資料
+* `"/school/classes/<int:class_id>/send_confirmation/"`, `POST`, 學校代表核准已達標班別並發送錄取確認信
+* `"/admin/"`, `GET / POST`, Django 總管理員後台（管理課程、學校、公告、批量審批開班及記錄原因日誌）
 
+```
 ---
 
 ## 全站頁面與內容規劃 (Pages & Content Specification)
