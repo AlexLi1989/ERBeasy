@@ -14,5 +14,6 @@ urlpatterns = [
         views.send_confirmation,
         name="send_confirmation",
     ),
+    path("profile/edit/", views.edit_profile, name="edit_profile"),
     path("<str:school_code>/", views.school_detail, name="detail"),
 ]

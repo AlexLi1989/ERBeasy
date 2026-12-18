@@ -38,7 +38,7 @@ def course_list(request):
         courses = courses.filter(course_type=course_type)
     if study_mode in Course.StudyMode.values:
         courses = courses.filter(study_mode=study_mode)
-    paginator = Paginator(courses.order_by("course_name"), 12)
+    paginator = Paginator(courses.order_by("course_name"), 9)
     return render(
         request,
         "courses/course_list.html",

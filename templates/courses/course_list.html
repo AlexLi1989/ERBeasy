@@ -4,6 +4,12 @@
 
 {% block content %}
 <main class="container py-5">
+  <nav class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'pages:index' %}">Home</a></li>
+      <li class="breadcrumb-item active">Courses</li>
+    </ol>
+  </nav>
   <p class="text-primary text-uppercase fw-semibold mb-1">Explore your options</p>
   <h1>ERB courses</h1>
   <p class="text-body-secondary">Browse courses by subject, type and study mode.</p>
@@ -99,7 +105,7 @@
   </div>
 
   {% if page_obj.paginator.num_pages > 1 %}
-    <nav class="mt-4" aria-label="Course pages">
+    <nav class="mt-4">
       <ul class="pagination">
         {% if page_obj.has_previous %}
           <li class="page-item">

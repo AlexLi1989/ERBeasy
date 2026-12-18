@@ -12,6 +12,7 @@
     <!-- htmx -->
     <script src="{% static 'js/htmx.min.js' %}?v=2.0.7" defer></script>
     <title>Erbeasy - {% block title %}{% endblock %}</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.svg' %}">
   </head>
   <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     {% include 'partials/_topbar.html' %}

@@ -4,6 +4,12 @@
 
 {% block content %}
 <main class="container py-5">
+  <nav class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'pages:index' %}">Home</a></li>
+      <li class="breadcrumb-item active" >Contact</li>
+    </ol>
+  </nav>
   <p class="text-primary text-uppercase fw-semibold mb-1">Get in touch</p>
   <h1>Contact us & partner with ERBeasy</h1>
   <p class="lead col-lg-8">
@@ -16,7 +22,7 @@
 
   <div class="row g-5 mt-1">
     <div class="col-lg-7">
-      <form class="card card-body" aria-describedby="form-note">
+      <form class="card card-body">
         <div class="mb-3">
           <label class="form-label" for="name">Your name</label>
           <input class="form-control" id="name" name="name" maxlength="150">

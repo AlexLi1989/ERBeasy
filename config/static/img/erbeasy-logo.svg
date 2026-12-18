@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="logo-title logo-desc" viewBox="29.15 37.98 369.7 78.83">
+  <title id="logo-title">ERBeasy</title>
+  <desc id="logo-desc">ERBeasy logo with an open book symbol in sky blue, periwinkle and violet, followed by the ERBeasy wordmark.</desc>
+  <g transform="translate(20 22)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 28c12-5 24-4 31 3v48c-9-7-20-9-31-5V28Z" fill="#84CEEB" stroke="#5680E9" stroke-width="4"/>
+    <path d="M82 28c-12-5-24-4-33 3v48c10-7 21-9 33-5V28Z" fill="#C1C8E4" stroke="#5680E9" stroke-width="4"/>
+    <path d="M50 31v48" fill="none" stroke="#8860D0" stroke-width="4"/>
+    <path d="M26 41c7-2 13-1 18 2M26 51c7-2 13-1 18 2M56 43c5-3 11-4 18-2M56 53c5-3 11-4 18-2" fill="none" stroke="#FFFFFF" stroke-opacity=".92" stroke-width="3.5"/>
+    <path d="M14 78c13-4 25-2 36 6 11-8 23-10 36-6" fill="none" stroke="#5680E9" stroke-width="4"/>
+    <path d="M68 23l4-7 4 7 7 4-7 4-4 7-4-7-7-4 7-4Z" fill="#8860D0" stroke="none"/>
+  </g>
+  <text x="142" y="103" font-family="Inter, Montserrat, Arial, sans-serif" font-size="62" letter-spacing="-2.4">
+    <tspan fill="#5680E9" font-weight="750">ERB</tspan><tspan fill="#8860D0" font-weight="650">easy</tspan>
+  </text>
+</svg>

@@ -1,15 +1,21 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark" aria-label="Main navigation">
-  <div class="container">
-    <a class="navbar-brand fw-bold" href="{% url 'pages:index' %}">ERBeasy</a>
+{% load static %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+
+  <div class="container-fluid px-3 px-lg-4">
+    <a class="navbar-brand fw-bold d-flex align-items-center py-0" href="{% url 'pages:index' %}">
+      <img
+      src="{% static 'img/erbeasy-logo.svg' %}"
+      alt="ERBeasy Logo"
+      style="height: 48px; width: auto;"
+      class="me-2 pb-2"
+      >
+    </a>
 
     <button
       class="navbar-toggler"
       type="button"
       data-bs-toggle="collapse"
       data-bs-target="#mainNav"
-      aria-controls="mainNav"
-      aria-expanded="false"
-      aria-label="Toggle navigation"
     >
       <span class="navbar-toggler-icon"></span>
     </button>
@@ -43,7 +49,6 @@
           class="form-control form-control-sm me-2"
           type="search"
           name="q"
-          aria-label="Search courses"
           placeholder="Search"
         >
         <button class="btn btn-outline-light btn-sm" type="submit">Search</button>

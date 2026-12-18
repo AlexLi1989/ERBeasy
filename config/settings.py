@@ -58,9 +58,10 @@ THIRD_PARTY_APPS = [
     "widget_tweaks",
     "django_htmx",
     "debug_toolbar",
+    "cloudinary",
 ]
 
-INSTALLED_APPS = DJANGO_APPS + APPS + THIRD_PARTY_APPS
+INSTALLED_APPS = ["cloudinary_storage"] + DJANGO_APPS + APPS + THIRD_PARTY_APPS
 
 MIDDLEWARE = [
     "debug_toolbar.middleware.DebugToolbarMiddleware",
@@ -160,7 +161,7 @@ INTERNAL_IPS = [
 ]
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
-MEDIA_URL = "media/"
+MEDIA_URL = "/"
 
 MESSAGE_TAGS = {
     messages.ERROR: "danger",
@@ -187,3 +188,19 @@ FERNET_KEY = os.getenv("FERNET_KEY")
 
 STRIPE_PUBLIC_KEY = os.getenv("STRIPE_PUBLIC_KEY")
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
+
+CLOUDINARY_STORAGE = {
+    "CLOUD_NAME": os.getenv("CLOUDINARY_CLOUD_NAME", ""),
+    "API_KEY": os.getenv("CLOUDINARY_API_KEY", ""),
+    "API_SECRET": os.getenv("CLOUDINARY_API_SECRET", ""),
+    "MEDIA_TAG": "",
+}
+
+STORAGES = {
+    "default": {
+        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}

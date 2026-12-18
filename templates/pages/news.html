@@ -4,6 +4,12 @@
 
 {% block content %}
 <main class="container py-5">
+  <nav class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'pages:index' %}">Home</a></li>
+      <li class="breadcrumb-item active">News</li>
+    </ol>
+  </nav>
   <p class="text-primary text-uppercase fw-semibold mb-1">News</p>
   <h1>All announcements</h1>
   <p class="lead col-lg-8">
@@ -33,7 +39,7 @@
     </div>
 
   {% if page_obj.paginator.num_pages > 1 %}
-    <nav class="mt-4" aria-label="News pages">
+    <nav class="mt-4">
       <ul class="pagination">
         {% if page_obj.has_previous %}
           <li class="page-item">

@@ -15,7 +15,11 @@
           <i class="fas fa-user-tie me-1"></i> {{ user.user_name }} ({{ user.email }})
         </p>
       </div>
+
       <div class="mt-3 mt-md-0">
+        <a href="{% url 'school:edit_profile' %}" class="btn btn-outline-light btn-sm px-3">
+          <i class="fas fa-edit me-1"></i> Edit School Profile
+        </a>
         <a href="{% url 'school:create_class' %}" class="btn btn-danger btn-sm px-3">
           <i class="fas fa-plus-circle me-1"></i> Create New Class
         </a>
@@ -164,12 +168,12 @@
       </div>
     </div>
   </div>
-  <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true">
+  <div class="modal fade" id="confirmActionModal" tabindex="-1" >
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header bg-dark text-white">
           <h5 class="modal-title" id="confirmActionModalLabel">Confirm Action</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <p id="confirmActionMessage" class="mb-0"></p>

@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Edit School Profile{% endblock %}
+
+{% block content %}
+<section id="edit-school-profile" class="py-5">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-10 mx-auto">
+
+        <div class="mb-3">
+          <a href="{% url 'school:dashboard' %}" class="text-decoration-none text-dark">
+            <i class="fas fa-arrow-left me-1"></i> Back to School Dashboard
+          </a>
+        </div>
+
+        <div class="card shadow-sm">
+          <div class="card-header bg-dark text-white py-3">
+            <h4 class="mb-0"><i class="fas fa-school me-2"></i> Edit School Profile & Photos</h4>
+          </div>
+
+          <div class="card-body p-4">
+            <form action="{% url 'school:edit_profile' %}" method="POST" enctype="multipart/form-data" id="edit-profile-form">
+              {% csrf_token %}
+
+              <h5 class="border-bottom pb-2 mb-3">School Information</h5>
+              <div class="row">
+                <div class="col-md-4 mb-3">
+                  <label class="form-label text-muted">School Code</label>
+                  <input type="text" class="form-control bg-light" value="{{ school.school_code }}" disabled readonly />
+                </div>
+                <div class="col-md-8 mb-3">
+                  <label for="school_name" class="form-label">School Name <span class="text-danger">*</span></label>
+                  <input
+                    id="school_name"
+                    type="text"
+                    name="school_name"
+                    class="form-control"
+                    value="{{ school.school_name }}"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="row mb-4">
+                <div class="col-md-8 mb-3">
+                  <label for="school_address" class="form-label">School Address <span class="text-danger">*</span></label>
+                  <input
+                    id="school_address"
+                    type="text"
+                    name="school_address"
+                    class="form-control"
+                    value="{{ school.school_address }}"
+                    required
+                  />
+                </div>
+                <div class="col-md-4 mb-3">
+                  <label for="phone_no" class="form-label">Phone Number <span class="text-danger">*</span></label>
+                  <input
+                    id="phone_no"
+                    type="text"
+                    name="phone_no"
+                    class="form-control"
+                    value="{{ school.phone_no }}"
+                    required
+                  />
+                </div>
+              </div>
+
+              <h5 class="border-bottom pb-2 mb-3">Main Cover Photo</h5>
+              <div class="card bg-light border mb-4">
+                <div class="card-body">
+                  <div class="row align-items-center g-3">
+                    <div class="col-md-4 text-center">
+                      {% if school.main_image and school.main_image.name != "ERBeasy/school-default.png" %}
+                      <img src="{{ school.main_image.url }}" alt="{{ school.school_name }}" class="img-fluid rounded border bg-white" style="max-height: 160px; object-fit: cover;">
+                      {% else %}
+                      <img src="https://res.cloudinary.com/diksoiqmo/image/upload/v1797561793/ERBeasy/school-default.png"
+                      alt="{{ school.school_name }}" class="img-fluid rounded border bg-white" style="max-height: 160px; object-fit: cover;">
+                      {% endif %}
+                      <div class="small text-muted mt-1">Current Cover Photo</div>
+                    </div>
+                    <div class="col-md-8">
+                      <div
+                        class="drop-zone border border-2 border-secondary rounded bg-white p-4 text-center"
+                        style="border-style: dashed !important; cursor: pointer;"
+                        data-input="main_image"
+                      >
+                        <input type="file" name="main_image" id="main_image" class="d-none" accept="image/*" />
+                        <i class="fas fa-cloud-upload-alt fs-2 text-secondary mb-2"></i>
+                        <p class="mb-2 small text-muted">Drag & drop a new cover photo here (Max 5MB)</p>
+                        <button type="button" class="btn btn-outline-dark btn-sm select-file-btn">
+                          <i class="fas fa-folder-open me-1"></i> Choose File
+                        </button>
+                        <div id="filename_main_image" class="small text-success fw-bold mt-2"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <h5 class="border-bottom pb-2 mb-3">Campus Gallery (Up to 6 Photos)</h5>
+              <div class="row g-3 mb-4">
+                {% for slot in gallery %}
+                  <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 border">
+                      <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+                        <span class="fw-bold small">Photo #{{ slot.index }}</span>
+                        {% if slot.image %}
+                          <div class="form-check mb-0">
+                            <input
+                              class="form-check-input border-danger"
+                              type="checkbox"
+                              name="remove_{{ slot.field_name }}"
+                              id="remove_{{ slot.field_name }}"
+                            />
+                            <label class="form-check-label small text-danger" for="remove_{{ slot.field_name }}">
+                              Delete
+                            </label>
+                          </div>
+                        {% endif %}
+                      </div>
+
+                      <div class="card-body d-flex flex-column justify-content-between p-3">
+                        <div class="text-center mb-3 bg-light rounded border d-flex align-items-center justify-content-center" style="height: 130px; overflow: hidden;">
+                          {% if slot.image %}
+                            <img
+                              id="preview_{{ slot.field_name }}"
+                              src="{{ slot.image.url }}"
+                              alt="Gallery {{ slot.index }}"
+                              class="img-fluid"
+                              style="max-height: 130px; object-fit: cover;"
+                            />
+                          {% else %}
+                            <img
+                              id="preview_{{ slot.field_name }}"
+                              src=""
+                              alt="Preview"
+                              class="img-fluid d-none"
+                              style="max-height: 130px; object-fit: cover;"
+                            />
+                            <span id="placeholder_{{ slot.field_name }}" class="text-muted small">
+                              <i class="far fa-image d-block fs-4 mb-1"></i> Empty Slot
+                            </span>
+                          {% endif %}
+                        </div>
+
+                        <div
+                          class="drop-zone border border-2 border-secondary rounded p-2 text-center bg-white"
+                          style="border-style: dashed !important; cursor: pointer;"
+                          data-input="{{ slot.field_name }}"
+                        >
+                          <input
+                            type="file"
+                            name="{{ slot.field_name }}"
+                            id="{{ slot.field_name }}"
+                            class="d-none"
+                            accept="image/*"
+                          />
+                          <p class="text-muted mb-1" style="font-size: 0.75rem;">Drag & drop (Max 5MB)</p>
+                          <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 select-file-btn" style="font-size: 0.75rem;">
+                            <i class="fas fa-folder-open me-1"></i> Open File
+                          </button>
+                          <div id="filename_{{ slot.field_name }}" class="text-success fw-bold mt-1 text-truncate" style="font-size: 0.72rem;"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+
+              <div class="d-flex gap-2 pt-3 border-top">
+                <a href="{% url 'school:dashboard' %}" class="btn btn-outline-secondary w-50">Cancel</a>
+                <button type="submit" class="btn btn-danger w-50 fw-bold">
+                  <i class="fas fa-save me-1"></i> Save Profile & Photos
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+  <div class="modal fade" id="uploadingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content text-center p-4 shadow">
+      <div class="spinner-border text-danger mx-auto mb-3" role="status" style="width: 3rem; height: 3rem;">
+        <span class="visually-hidden">Uploading...</span>
+      </div>
+      <h6 class="fw-bold mb-1">Uploading Photos...</h6>
+      <p class="text-muted small mb-0">Please do not close or refresh this page.</p>
+    </div>
+  </div>
+</div>
+</section>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("edit-profile-form");
+    if (form) {
+      const submitBtn = form.querySelector('button[type="submit"]');
+      form.addEventListener("submit", function () {
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+        }
+        const modalEl = document.getElementById("uploadingModal");
+        if (modalEl && typeof bootstrap !== "undefined") {
+          const uploadingModal = new bootstrap.Modal(modalEl);
+          uploadingModal.show();
+        }
+      });
+    }
+
+    const MAX_SIZE = 5 * 1024 * 1024; // 5mb
+
+    document.querySelectorAll(".drop-zone").forEach((zone) => {
+      const inputId = zone.dataset.input;
+      const input = document.getElementById(inputId);
+      const preview = document.getElementById("preview_" + inputId);
+      const placeholder = document.getElementById("placeholder_" + inputId);
+      const filenameLabel = document.getElementById("filename_" + inputId);
+      const removeCheckbox = document.getElementById("remove_" + inputId);
+
+      zone.addEventListener("click", (e) => {
+        if (e.target !== input) {
+          input.click();
+        }
+      });
+
+      zone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        zone.classList.add("bg-light", "border-danger");
+      });
+
+      zone.addEventListener("dragleave", () => {
+        zone.classList.remove("bg-light", "border-danger");
+      });
+
+      zone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        zone.classList.remove("bg-light", "border-danger");
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          input.files = e.dataTransfer.files;
+          input.dispatchEvent(new Event("change"));
+        }
+      });
+
+      input.addEventListener("change", () => {
+        const file = input.files[0];
+        if (!file) return;
+
+        if (file.size > MAX_SIZE) {
+          alert("File '" + file.name + "' exceeds the 5MB size limit.");
+          input.value = "";
+          if (filenameLabel) filenameLabel.textContent = "";
+          return;
+        }
+
+        if (removeCheckbox) {
+          removeCheckbox.checked = false;
+        }
+
+        if (filenameLabel) {
+          filenameLabel.textContent = file.name;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          if (preview) {
+            preview.src = e.target.result;
+            preview.classList.remove("d-none");
+          }
+          if (placeholder) {
+            placeholder.classList.add("d-none");
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+  });
+</script>
+
+{% endblock %}

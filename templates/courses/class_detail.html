@@ -4,8 +4,11 @@
 
 {% block content %}
 <main class="container py-5">
-  <nav aria-label="Breadcrumb">
+  <nav class="mb-3">
     <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'pages:index' %}">Home</a>
+      </li>
       <li class="breadcrumb-item">
         <a href="{% url 'courses:list' %}">Courses</a>
       </li>
@@ -14,7 +17,9 @@
           {{ course_class.course.course_name }}
         </a>
       </li>
-      <li class="breadcrumb-item active" aria-current="page">Online Application</li>
+      <li class="breadcrumb-item active" >
+        {{ course_class.class_name }}
+      </li>
     </ol>
   </nav>
 
@@ -75,7 +80,7 @@
           <p class="small text-muted mb-0">
             <strong>© 2026 Employees Retraining Board (ERB). All rights reserved.</strong>
             <a
-              href="https://erb.org"
+              href="https://www.erb.org/en/others/personal-data-privacy-policy"
               target="_blank"
               rel="noopener noreferrer"
               class="ms-1"

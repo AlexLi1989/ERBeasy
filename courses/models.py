@@ -5,8 +5,9 @@ from django.db import models
 
 class Course(models.Model):
     class StudyMode(models.TextChoices):
-        FULL_TIME = "FULL_TIME", "Full Time"
-        HALF_TIME = "HALF_TIME", "Half Time"
+        FULL_TIME = "FULL_TIME", "全日制 (Full-time)"
+        PART_TIME = "PART_TIME", "兼讀制 (Part-time)"
+        ONLINE = "ONLINE", "線上學習 (Online)"
 
     course_code = models.CharField(
         max_length=10,

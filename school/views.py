@@ -36,7 +36,7 @@ def school_list(request):
             | Q(school_code__icontains=query)
             | Q(school_address__icontains=query)
         )
-    paginator = Paginator(schools.order_by("school_name"), 12)
+    paginator = Paginator(schools.order_by("school_name"), 6)
     return render(
         request,
         "school/school_list.html",
@@ -213,3 +213,74 @@ def clear_notifications(request):
         Notification.objects.filter(recipient=request.user).delete()
         messages.info(request, "All notifications cleared.")
     return redirect(request.META.get("HTTP_REFERER") or "school:dashboard")
+
+
+# school profile crud
+@login_required
+def edit_profile(request):
+    if request.user.user_type != "SCHOOL_ADMIN" or request.user.must_change_password:
+        return _redirect_by_role(request.user)
+
+    school = get_object_or_404(School, school_code=request.user.school.school_code)
+    if request.method == "POST":
+        school.school_name = request.POST.get("school_name", school.school_name).strip()
+        school.school_address = request.POST.get(
+            "school_address", school.school_address
+        ).strip()
+        school.phone_no = request.POST.get("phone_no", school.phone_no).strip()
+
+        # record photos to be deleted
+        files_to_delete = []
+
+        # main photo logic
+        if "main_image" in request.FILES:
+            old_main = school.main_image
+            # protect default pic
+            if old_main and old_main.name != "ERBeasy/school-default":
+                files_to_delete.append(old_main)
+            school.main_image = request.FILES["main_image"]
+
+        for i in range(1, 7):
+            field_name = f"gallery_image_{i}"
+            old_img = getattr(school, field_name)
+            remove_flag = request.POST.get(f"remove_{field_name}") == "on"
+
+            if remove_flag:
+                if old_img:
+                    files_to_delete.append(old_img)
+                setattr(school, field_name, None)
+            elif field_name in request.FILES:
+                if old_img:
+                    files_to_delete.append(old_img)
+                setattr(school, field_name, request.FILES[field_name])
+
+        try:
+            # check for 5mb size
+            school.full_clean()
+            school.save()
+            # clear old images
+            for file in files_to_delete:
+                file.delete(save=False)
+            messages.success(request, "School profile and photos updated successfully!")
+            return redirect("school:dashboard")
+        except ValidationError as e:
+            for error in e.messages:
+                messages.error(request, error)
+
+    gallery = [
+        {
+            "index": i,
+            "field_name": f"gallery_image_{i}",
+            "image": getattr(school, f"gallery_image_{i}"),
+        }
+        for i in range(1, 7)
+    ]
+    context = {
+        "school": school,
+        "gallery": gallery,
+    }
+    return render(
+        request,
+        "school/edit_profile.html",
+        context,
+    )

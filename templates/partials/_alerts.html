@@ -2,7 +2,7 @@
   <div class="container mt-3" id="alert-container">
     {% for message in messages %}
       <div class="alert alert-dismissible fade show text-center alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         <strong>
           {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
             Error:
