@@ -30,10 +30,16 @@
     </form>
 
     <div class="d-flex flex-column align-items-start gap-2 mt-3">
-      <a class="link-light text-decoration-none" href="{% url 'courses:list' %}">
+      <a
+        class="link-light link-offset-2 link-underline-opacity-0 link-underline-opacity-100-hover hero-link"
+        href="{% url 'courses:list' %}"
+      >
         Browse all courses <i class="fa-solid fa-arrow-right ms-1"></i>
       </a>
-      <a class="link-light text-decoration-none" href="{% url 'pages:search' %}?show_all_classes=1">
+      <a
+        class="link-light link-offset-2 link-underline-opacity-0 link-underline-opacity-100-hover hero-link"
+        href="{% url 'pages:search' %}?show_all_classes=1"
+      >
         Browse all available classes <i class="fa-solid fa-arrow-right ms-1"></i>
       </a>
     </div>
