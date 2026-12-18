@@ -7,6 +7,10 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge" />
     <!-- Bootstrap -->
     <link rel="stylesheet" href="{% static 'css/bootstrap.css' %}?v=5.3" />
+    <!-- custom -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- lightbox -->
+    <link rel="stylesheet" href="{% static 'css/glightbox.min.css' %}">
     <!-- font awesome -->
     <link rel="stylesheet" href="{% static 'css/all.min.css' %}?v=7.3.1" />
     <!-- htmx -->
@@ -21,5 +25,30 @@
     {% block content %} {% endblock %}
     {% include 'partials/_footer.html' %}
     <script src="{% static 'js/bootstrap.bundle.min.js' %}?v=5.3"></script>
+    <!-- navbar animation -->
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const navbar = document.getElementById("mainNavbar");
+      if (!navbar) return;
+
+      function handleNavbarScroll() {
+        if (window.scrollY > 40) {
+          navbar.classList.add("navbar-scrolled");
+        } else {
+          navbar.classList.remove("navbar-scrolled");
+        }
+      }
+
+      handleNavbarScroll();
+      window.addEventListener("scroll", handleNavbarScroll, { passive: true });
+    });
+    </script>
+    <!-- lightbox -->
+    <script src="{% static 'js/glightbox.min.js' %}"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        GLightbox({ selector: ".glightbox", loop: true });
+      });
+    </script>
   </body>
 </html>

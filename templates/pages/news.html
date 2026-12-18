@@ -1,5 +1,5 @@
 {% extends "base.html" %}
- 
+
 {% block title %}All announcements{% endblock %}
 
 {% block content %}
@@ -10,6 +10,7 @@
       <li class="breadcrumb-item active">News</li>
     </ol>
   </nav>
+
   <p class="text-primary text-uppercase fw-semibold mb-1">News</p>
   <h1>All announcements</h1>
   <p class="lead col-lg-8">
@@ -20,35 +21,59 @@
     {{ page_obj.paginator.count }} announcement{{ page_obj.paginator.count|pluralize }}
   </p>
 
-    <div class="row g-3">
-      {% for item in page_obj %}
-        <div class="col-md-6">
-          <article class="card h-100">
-            <div class="card-body">
-              <p class="small text-body-secondary">{{ item.published_at|date:"j F Y" }}</p>
-              <h3 class="h5">{{ item.title }}</h3>
-              <p class="mb-0">{{ item.content}}</p>
+  <div class="row g-4">
+    {% for item in page_obj %}
+      <div class="col-md-6">
+        <article class="card h-100 shadow-sm overflow-hidden">
+          {% if item.main_image and item.main_image.name != "ERBeasy/announcement-default.png" %}
+            <a href="{% url 'pages:news_detail' item.pk %}">
+              <img
+                src="{{ item.main_image.url }}"
+                class="card-img-top"
+                alt="{{ item.title }}"
+                style="height: 200px; object-fit: cover;"
+              />
+            </a>
+          {% else %}
+            <a href="{% url 'pages:news_detail' item.pk %}">
+              <img
+                src="https://res.cloudinary.com/diksoiqmo/image/upload/v1797556934/ERBeasy/announcement-default.png"
+                class="card-img-top"
+                alt="{{ item.title }}"
+                style="height: 200px; object-fit: cover;"
+              />
+            </a>
+          {% endif %}
+
+          <div class="card-body d-flex flex-column">
+            <p class="small text-body-secondary mb-1">{{ item.published_at|date:"j F Y" }}</p>
+            <h3 class="h5">
+              <a href="{% url 'pages:news_detail' item.pk %}" class="text-decoration-none text-dark">
+                {{ item.title }}
+              </a>
+            </h3>
+            <p class="mb-3 text-body-secondary">{{ item.content|truncatewords:30 }}</p>
+            <div class="mt-auto">
+              <a href="{% url 'pages:news_detail' item.pk %}" class="text-decoration-none fw-semibold">
+                Read full announcement <i class="fa-solid fa-arrow-right ms-1"></i>
+              </a>
             </div>
-          </article>
-        </div>
-      {% empty %}
-        <div class="col">
-          <p class="text-body-secondary">No announcements have been published yet.</p>
-        </div>
-      {% endfor %}
-    </div>
+          </div>
+        </article>
+      </div>
+    {% empty %}
+      <div class="col">
+        <div class="alert alert-light border">No announcements have been published yet.</div>
+      </div>
+    {% endfor %}
+  </div>
 
   {% if page_obj.paginator.num_pages > 1 %}
     <nav class="mt-4">
       <ul class="pagination">
         {% if page_obj.has_previous %}
           <li class="page-item">
-            <a
-              class="page-link"
-              href="?page={{ page_obj.previous_page_number }}"
-            >
-              Previous
-            </a>
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
           </li>
         {% endif %}
 
@@ -58,17 +83,11 @@
 
         {% if page_obj.has_next %}
           <li class="page-item">
-            <a
-              class="page-link"
-              href="?page={{ page_obj.next_page_number }}"
-            >
-              Next
-            </a>
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
           </li>
         {% endif %}
       </ul>
     </nav>
   {% endif %}
-
 </main>
 {% endblock %}

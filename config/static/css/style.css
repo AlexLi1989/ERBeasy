@@ -1,0 +1,53 @@
+/* navbar */
+#mainNavbar {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  transition:
+    padding 0.3s ease,
+    box-shadow 0.3s ease,
+    background-color 0.3s ease;
+}
+
+#navbarLogo {
+  height: 54px;
+  width: auto;
+  transition: height 0.3s ease;
+}
+
+#mainNavbar.navbar-scrolled {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+#mainNavbar.navbar-scrolled #navbarLogo {
+  height: 40px;
+}
+
+/* hero section */
+.hero-banner {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(13, 37, 76, 0.85) 0%,
+      rgba(15, 23, 42, 0.72) 100%
+    ),
+    url("../img/index-hero.jpg") center / cover fixed;
+}
+
+/* light box */
+.gslide-image img {
+  width: 80vw !important;
+  height: 75vh !important;
+  max-width: 1000px !important;
+  max-height: 700px !important;
+  object-fit: contain !important;
+  background-color: #000;
+}
+
+/* responsive */
+@media (max-width: 768px) {
+  .hero-banner {
+    background-position: 65% center;
+  }
+}

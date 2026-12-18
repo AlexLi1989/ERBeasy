@@ -3,73 +3,154 @@
 {% block title %}{{ school.school_name }}{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="https://cloudflare.com" />
+
 <main class="container py-5">
   <nav class="mb-3">
     <ol class="breadcrumb">
-      <li class="breadcrumb-item">
-        <a href="{% url 'pages:index' %}">Home</a>
-      </li>
-      <li class="breadcrumb-item">
-        <a href="{% url 'school:list' %}">Partner Schools</a>
-      </li>
-      <li class="breadcrumb-item active">
-        {{ school.school_name }}
-      </li>
+      <li class="breadcrumb-item"><a href="{% url 'pages:index' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'school:list' %}">Partner Schools</a></li>
+      <li class="breadcrumb-item active">{{ school.school_name }}</li>
     </ol>
   </nav>
 
-  <div class="row g-4">
+  <div class="row g-4 mb-5">
     <div class="col-lg-8">
-      <p class="text-primary text-uppercase fw-semibold mb-1">
-        Training provider · {{ school.school_code }}
-      </p>
-      <h1>{{ school.school_name }}</h1>
+      {% if school.main_image and school.main_image.name != "ERBeasy/school-default.png" %}
+        <a
+          href="{{ school.main_image.url }}"
+          class="glightbox"
+          data-type="image"
+          data-gallery="school-gallery"
+        >
+          <img
+            src="{{ school.main_image.url }}"
+            alt="{{ school.school_name }}"
+            class="img-fluid rounded border w-100 mb-3"
+            style="max-height: 420px; object-fit: cover;"
+          />
+        </a>
+      {% else %}
+        <img
+          src="https://res.cloudinary.com/diksoiqmo/image/upload/v1797561793/ERBeasy/school-default.png"
+          alt="{{ school.school_name }}"
+          class="img-fluid rounded border w-100 mb-3"
+          style="max-height: 420px; object-fit: cover;"
+        />
+      {% endif %}
 
-      <h2 class="h4 mt-5">Public classes</h2>
-      <div class="row g-3">
-        {% for class in classes %}
-          <div class="col-md-6">
-            <article class="card h-100">
-              <div class="card-body">
-                <span class="badge text-bg-primary">{{ class.get_class_status_display }}</span>
-                <h3 class="h5 mt-2">
-                  <a href="{% url 'courses:class_detail' class.pk %}">
-                    {{ class.class_name }}
-                  </a>
-                </h3>
-                <p>
-                  <a href="{% url 'courses:detail' class.course.course_code %}">
-                    {{ class.course.course_name }}
-                  </a>
-                </p>
-                <p class="small text-body-secondary mb-0">
-                  {{ class.class_start_date|date:"j M Y" }}–{{ class.class_end_date|date:"j M Y" }} · {{ class.venue }}
-                </p>
-              </div>
-            </article>
-          </div>
-        {% empty %}
-          <div class="col">
-            <p class="text-body-secondary">This school has no public classes listed at the moment.</p>
-          </div>
-        {% endfor %}
-      </div>
+      <!-- lightbox -->
+      {% if school.gallery_images %}
+        <div class="row g-2 thumbs">
+          {% for img in school.gallery_images %}
+            <div class="col-4 col-md-2">
+              <a
+                href="{{ img.url }}"
+                class="glightbox"
+                data-type="image"
+                data-gallery="school-gallery"
+              >
+                <img
+                  src="{{ img.url }}"
+                  alt="{{ school.school_name }} Photo {{ forloop.counter }}"
+                  class="img-fluid rounded border w-100"
+                  style="height: 85px; object-fit: cover;"
+                />
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
     </div>
 
-    <aside class="col-lg-4">
-      <div class="card">
+    <div class="col-lg-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white py-3">
+          <h2 class="h5 mb-0"><i class="fas fa-school me-2"></i> Institution Details</h2>
+        </div>
         <div class="card-body">
-          <h2 class="h5">Contact details</h2>
-          <p>
-            <i class="fa-solid fa-location-dot me-2 text-primary"></i>{{ school.school_address }}
-          </p>
-          <p class="mb-0">
-            <i class="fa-solid fa-phone me-2 text-primary"></i>
-            <a>{{ school.phone_no }}</a>
-          </p>
+          <span class="badge bg-secondary mb-2">{{ school.school_code }}</span>
+          <h1 class="h4 mb-3">{{ school.school_name }}</h1>
+
+          <ul class="list-group list-group-flush mb-3">
+            <li class="list-group-item px-0 text-secondary">
+              <i class="fas fa-map-marker-alt text-danger me-2"></i>
+              <strong>Address:</strong><br />
+              <span class="text-dark">{{ school.school_address }}</span>
+            </li>
+            <li class="list-group-item px-0 text-secondary">
+              <i class="fas fa-phone text-danger me-2"></i>
+              <strong>Contact:</strong><br />
+              <span class="text-dark">{{ school.phone_no }}</span>
+            </li>
+            <li class="list-group-item px-0 text-secondary">
+              <i class="fas fa-chalkboard-teacher text-danger me-2"></i>
+              <strong>Active Classes:</strong>
+              <span class="badge bg-dark float-end">{{ classes|length }}</span>
+            </li>
+          </ul>
+
+          <a href="{% url 'pages:contact' %}" class="btn btn-outline-dark w-100">
+            <i class="fas fa-envelope me-1"></i> Contact ERB Enquiry
+          </a>
         </div>
       </div>
-    </aside>
+    </div>
   </div>
+
+
+  <section>
+    <h2 class="h4 mb-3">Classes Offered at This Institution</h2>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Course & Class</th>
+            <th>Dates</th>
+            <th>Venue</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for class in classes %}
+            <tr>
+              <td>
+                <strong>{{ class.course.course_name }}</strong>
+                <div class="small text-body-secondary">
+                  {{ class.class_name }} ({{ class.class_code|default:"Code pending" }})
+                </div>
+              </td>
+              <td>{{ class.class_start_date|date:"j M Y" }} – {{ class.class_end_date|date:"j M Y" }}</td>
+              <td>{{ class.venue }}</td>
+              <td>
+                <span class="badge {{ class.public_status_badge_class }}">{{ class.public_status_label }}</span>
+              </td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-dark" href="{% url 'courses:class_detail' class.pk %}">Details</a>
+                {% if not user.is_authenticated or user.user_type == "STUDENT" %}
+                  {% if class.class_code %}
+                    {% if class.class_status == "RECRUITING" or class.class_status == "OPEN_AVAILABLE" %}
+                      <a class="btn btn-sm btn-danger ms-1" href="{% url 'student:apply_select' %}?choice_1={{ class.class_code }}">Apply</a>
+                    {% elif class.class_status == "READY_FOR_CONFIRMATION" or class.class_status == "SENDING_CONFIRMATIONS" %}
+                      <button type="button" class="btn btn-sm btn-outline-warning text-dark ms-1" disabled>Confirming Offers</button>
+                    {% else %}
+                      <button type="button" class="btn btn-sm btn-secondary ms-1" disabled>Full / Closed</button>
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="text-center text-body-secondary py-4">
+                No public classes are currently scheduled for this school.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </main>
 {% endblock %}

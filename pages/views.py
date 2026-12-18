@@ -1,6 +1,6 @@
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from courses.models import Course, CourseClass
@@ -123,3 +123,12 @@ def how_it_works(request):
 
 def contact(request):
     return render(request, "pages/contact.html")
+
+
+def news_detail(request, announcement_id):
+    announcement = get_object_or_404(Announcement, pk=announcement_id, is_active=True)
+    return render(
+        request,
+        "pages/news_detail.html",
+        {"announcement": announcement},
+    )

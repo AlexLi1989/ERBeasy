@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ announcement.title }}{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+  <nav class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'pages:index' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'pages:news' %}">News</a></li>
+      <li class="breadcrumb-item active">{{ announcement.title|truncatechars:35 }}</li>
+    </ol>
+  </nav>
+
+  <div class="row">
+    <div class="col-lg-8 mx-auto">
+      <article class="card shadow-sm overflow-hidden">
+        {% if announcement.main_image and announcement.main_image.name != "ERBeasy/announcement-default.png" %}
+          <img
+            src="{{ announcement.main_image.url }}"
+            class="card-img-top"
+            alt="{{ announcement.title }}"
+            style="max-height: 380px; object-fit: cover;"
+          />
+        {% else %}
+          <img
+            src="https://res.cloudinary.com/diksoiqmo/image/upload/v1797556934/ERBeasy/announcement-default.png"
+            class="card-img-top"
+            alt="{{ announcement.title }}"
+            style="max-height: 380px; object-fit: cover;"
+          />
+        {% endif %}
+
+        <div class="card-body p-4 p-md-5">
+          <p class="text-muted small mb-2">
+            <i class="far fa-calendar-alt me-1"></i> Published on {{ announcement.published_at|date:"j F Y" }}
+          </p>
+          <h1 class="h2 mb-4">{{ announcement.title }}</h1>
+          <div class="lh-lg">
+            {{ announcement.content|linebreaks }}
+          </div>
+        </div>
+
+        <div class="card-footer bg-white py-3 px-4 d-flex justify-content-between">
+          <a href="{% url 'pages:news' %}" class="btn btn-outline-dark btn-sm">
+            <i class="fas fa-arrow-left me-1"></i> All Announcements
+          </a>
+          <a href="{% url 'pages:index' %}" class="btn btn-outline-secondary btn-sm">
+            Back to Home
+          </a>
+        </div>
+      </article>
+    </div>
+  </div>
+</main>
+{% endblock %}
