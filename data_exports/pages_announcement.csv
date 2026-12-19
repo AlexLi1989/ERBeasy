@@ -1,0 +1,5 @@
+﻿id,title,content,published_at,is_active,author_id,main_image
+1,Testing,Testing content,2026-12-17 23:23:55.594585+00:00,True,31,ERBeasy/announcement-default.png
+2,testing002,testing002,2026-12-18 09:39:29.378968+00:00,True,31,ERBeasy/announcements/news001_dfcroh
+3,testing003,testing003,2026-12-18 09:39:51.366940+00:00,True,31,ERBeasy/announcements/news002_girdbb
+4,testing004,testing004,2026-12-18 09:40:04.693023+00:00,True,31,ERBeasy/announcements/news003_m6wmff
