@@ -1,0 +1,14 @@
+﻿school_code,school_name,phone_no,school_address,is_active,gallery_image_1,gallery_image_2,gallery_image_3,gallery_image_4,gallery_image_5,gallery_image_6,main_image
+CTKW,港專觀塘教學中心,2711 9296,九龍觀塘開源道71號王子大廈8樓,True,ERBeasy/schools/gallery/001_t1bqik,ERBeasy/schools/gallery/002_sjzzbi,ERBeasy/schools/gallery/003_t11sri,ERBeasy/schools/gallery/004_aavyjc,,ERBeasy/schools/gallery/006_ez0ftq,ERBeasy/schools/main/main_u0cwu4
+CTJD,港專佐敦教學中心,2783 7611,九龍彌敦道345號永安九龍中心11樓1101-05室,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+CTCH,港專長沙灣教學中心,3194 6016,九龍長沙灣青山道368號喜韻1樓,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+CTTK,港專將軍澳教學中心,2711 9820,將軍澳寶林邨寶泰樓B翼地下2號及7號單位,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+CTYL,港專元朗教學中心,2711 9820,新界元朗水車館街28號萬金中心地下41號舖,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+CTSM,港專石門教學中心,2153 8900,新界沙田安麗街11號企業中心15樓,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+CTMK,港專旺角東校園,2711 9820,九龍何文田公主道14號,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+CTTW,港專荃灣教學中心,2711 9820,新界荃灣大涌道18號國際企業中心3期3樓7-9號,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+VTLC,匯縱專業發展中心(荔枝角),3719 6600,九龍長沙灣長裕街8號億京廣場7樓,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+VTFL,匯縱專業發展中心(粉嶺),2948 4848,粉嶺一鳴路23號牽晴間購物廣場1樓105B號舖,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+VTMO,匯縱專業發展中心(馬鞍山),3519 1700,新界沙田馬鞍山恆康街2號耀安邨職業訓練局馬鞍山大樓地下G22室,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+VTTM,匯縱專業發展中心(屯門),2247 9889,屯門青雲路18號A103B室(位處青年學院(屯門)1樓),True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
+ERB,僱員再培訓局,182 182,香港柴灣小西灣道10號3至6樓,True,\N,\N,\N,\N,\N,\N,ERBeasy/school-default.png
