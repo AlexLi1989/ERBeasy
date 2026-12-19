@@ -62,7 +62,7 @@ THIRD_PARTY_APPS = [
     "cloudinary",
 ]
 
-INSTALLED_APPS = ["cloudinary_storage"] + DJANGO_APPS + APPS + THIRD_PARTY_APPS
+INSTALLED_APPS = DJANGO_APPS + ["cloudinary_storage"] + APPS + THIRD_PARTY_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
