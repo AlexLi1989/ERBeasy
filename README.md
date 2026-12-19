@@ -4,6 +4,12 @@
 
 ---
 
+## Live Demo
+
+https://erbeasy.onrender.com/
+
+---
+
 ## 技術棧 (Tech Stack)
 
 * **後端核心框架**：Python 3.14.x + **Django 5.2**
