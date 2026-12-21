@@ -54,7 +54,7 @@
                 {{ item.title }}
               </a>
             </h3>
-            <p class="mb-3 text-body-secondary">{{ item.content|truncatewords:30 }}</p>
+            <p class="mb-3 text-body-secondary">{{ item.content|truncatechars:100 }}</p>
             <div class="mt-auto">
               <a href="{% url 'pages:news_detail' item.pk %}" class="text-decoration-none fw-semibold">
                 Read full announcement <i class="fa-solid fa-arrow-right ms-1"></i>
