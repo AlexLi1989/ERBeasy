@@ -48,7 +48,6 @@
                 </button>
               </li>
             </ul>
-
             <div class="tab-content" id="registrationTabsContent">
               <div class="tab-pane fade show active" id="active-pane">
                 {% for reg in active_registrations %}
@@ -70,13 +69,13 @@
                           {% endif %}
                         </p>
                       </div>
-                      <div class="text-end">
+                      <div class="text-end flex-shrink-0 ms-3">
                         {% if reg.status == "OFFERED" %}
                           <span class="badge bg-danger fs-6">OFFERED</span>
                         {% elif reg.status == "PENDING_TEST" %}
                           <span class="badge bg-info text-dark">PENDING TEST</span>
                           <div class="mt-2">
-                            <a href="#" class="btn btn-primary btn-sm">
+                            <a href="{% url 'courses:test_hub' %}" class="btn btn-primary btn-sm text-nowrap">
                               <i class="fas fa-pen-alt me-1"></i> Take Test
                             </a>
                           </div>
@@ -117,7 +116,7 @@
                           <form action="{% url 'student:confirm_offer_with_payment' reg.id %}" method="POST">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-danger btn-sm">
-                              <i class="fas fa-credit-card me-1"></i> Pay & Confirm (HK${{ reg.course_fee|intcomma }})
+                              <i class="fas fa-credit-card me-1"></i> Pay &amp; Confirm (HK${{ reg.course_fee|intcomma }})
                             </button>
                           </form>
                         {% endif %}
@@ -159,6 +158,7 @@
                   <p class="text-muted text-center py-3 mb-0">No active registrations found.</p>
                 {% endfor %}
               </div>
+
               <div class="tab-pane fade" id="enrolled-pane">
                 {% for reg in enrolled_registrations %}
                   <div class="border border-success rounded p-3 mb-3">
@@ -187,6 +187,7 @@
                   <p class="text-muted text-center py-3 mb-0">You have not enrolled in any classes yet.</p>
                 {% endfor %}
               </div>
+
               <div class="tab-pane fade" id="history-pane">
                 {% for reg in history_registrations %}
                   <div class="border rounded p-3 mb-3 bg-light">
@@ -200,7 +201,7 @@
                           <p class="text-muted small mb-0">Reason: {{ reg.dropped_reason }}</p>
                         {% endif %}
                       </div>
-                      <div>
+                      <div class="flex-shrink-0 ms-3">
                         {% if reg.status == "COMPLETED" %}
                           <span class="badge bg-primary">COMPLETED</span>
                         {% else %}
