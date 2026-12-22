@@ -150,3 +150,23 @@ def send_class_approved_by_erb_email(
         recipient_list=[recipient_email],
         fail_silently=False,
     )
+
+
+def send_class_full_registration_auto_drop_email(
+    email, user_name, course_name, class_name
+):
+    subject = f"[ERBeasy] Registration Dropped : {course_name} ({class_name})"
+    message = (
+        f"Hi {user_name},\n\n"
+        f"Your registration for {course_name} ({class_name}) was unsuccessful as the class is now full.\n"
+        f"Please log in to your ERBeasy Dashboard to explore other open classes.\n\n"
+        f"Regards,\n\n"
+        f"ERBeasy Team"
+    )
+    send_mail(
+        subject=subject,
+        message=message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[email],
+        fail_silently=True,
+    )

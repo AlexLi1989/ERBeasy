@@ -10,6 +10,7 @@ from student.models import Notification
 from .emails import (
     send_class_approval_request_email,
     send_class_approved_by_erb_email,
+    send_class_full_registration_auto_drop_email,
     send_student_confirmation_email,
 )
 from .models import Registration
@@ -223,6 +224,26 @@ def registration_accepted(sender, instance, **kwargs):
             if seq >= course_class.max_students:
                 course_class.class_status = "OPEN_FULL"
                 course_class.save(update_fields=["class_status"])
+                for reg in (
+                    Registration.objects.select_related("user")
+                    .exclude(pk=instance.pk)
+                    .filter(
+                        class_code=instance.class_code,
+                        status__in=["PENDING_TEST", "PENDING", "OFFERED"],
+                    )
+                ):
+                    reg.status, reg.dropped_reason = "DROPPED", "Class is full."
+                    reg.save(update_fields=["status", "dropped_reason"])
+                    Notification.objects.create(
+                        recipient=reg.user,
+                        message=f"Your application for '{course_class.class_name}' ({course_class.course.course_name}) has been dropped because the class is now full.",
+                    )
+                    send_class_full_registration_auto_drop_email(
+                        reg.user.email,
+                        reg.user.user_name,
+                        course_class.course.course_name,
+                        course_class.class_name,
+                    )
             elif (
                 seq >= course_class.min_students
                 and course_class.class_status == "SENDING_CONFIRMATIONS"
