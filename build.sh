@@ -12,4 +12,4 @@ python manage.py collectstatic --no-input
 python manage.py migrate
 
 # 4. （選用）自動匯入你的初始 CSV 資料（因為你有寫 ON CONFLICT DO NOTHING，重複執行也完全安全）
-python manage.py import_data
+# python manage.py import_data
