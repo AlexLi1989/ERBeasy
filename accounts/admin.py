@@ -8,6 +8,7 @@ from .models import User
 class CustomUserAdmin(UserAdmin):
     ordering = ("email",)
     list_display = (
+        "date_joined",
         "email",
         "user_name",
         "user_type",
