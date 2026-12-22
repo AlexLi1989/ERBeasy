@@ -3,6 +3,7 @@ from psycopg2 import sql
 import sys
 import os
 
+# Create DB Connection
 def get_db_connection():
 
     try:
@@ -18,7 +19,7 @@ def get_db_connection():
         print(f"Error: connecting to Database {e}")
         sys.exit(1)
 
-
+# Export table to CSV
 def export_table_to_csv(table_name, csv_file_path):
 
     conn = get_db_connection()
@@ -39,7 +40,7 @@ def export_table_to_csv(table_name, csv_file_path):
     finally:
         conn.close()
 
-
+# Import CSV to table
 def import_csv_to_table(csv_file_path, table_name):
 
     if not os.path.exists(csv_file_path):
@@ -56,19 +57,21 @@ def import_csv_to_table(csv_file_path, table_name):
             cur.execute(check_query)
             has_data = cur.fetchone()[0] 
             
+            # Check whether data already exists
             if has_data:
                 print(f"\nWarning: Table '{table_name}' already has data.")
-                confirm = input("Do you want to TRUNCATE before importing? (yes: to truncate / no: continue to import): ").strip().lower()
+                confirm = input("Do you want to TRUNCATE before importing? (yes/no): ").strip().lower()
                 
                 if confirm == 'yes':
-
+                    # Execute TRUNCATE
                     truncate_query = sql.SQL("TRUNCATE TABLE {} RESTART IDENTITY CASCADE").format(
                         sql.Identifier(table_name)
                     )
                     cur.execute(truncate_query)
                     print(f"Table '{table_name}' has been truncated.")
                 else:
-                    print("Continue to import")
+                    print("Cancelled by user.")
+                    return
 
 
             copy_query = sql.SQL("COPY {} FROM STDIN WITH CSV HEADER").format(
@@ -78,15 +81,16 @@ def import_csv_to_table(csv_file_path, table_name):
             with open(csv_file_path, 'r', encoding='utf-8') as f:
                 cur.copy_expert(copy_query, f)
                 
-            conn.commit() 
+            conn.commit() # Commit the transaction
             print(f"Successfully imported '{csv_file_path}' into table '{table_name}'")
             
     except Exception as e:
-        conn.rollback() 
+        conn.rollback() # Rollback if any error occurs
         print(f"Error: importing data: {e}")
     finally:
         conn.close()
 
+# Main program
 def main():
     print("=== PostgreSQL CSV Manager ===")
     
@@ -102,7 +106,13 @@ def main():
     if action == '1':
         # Export
 
-        csv_file = ""
+
+        default_filename = f"{table_name}.csv"
+        csv_file = input(f"Enter output CSV filename (default: {default_filename}): ").strip()
+        if not csv_file:
+            csv_file = default_filename
+
+        # csv_file = ""
         while not csv_file:
             csv_file = input("Enter output CSV filename: ").strip()
 
