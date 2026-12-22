@@ -341,7 +341,12 @@ def apply_select(request):
     recruiting_classes = (
         CourseClass.objects.select_related("course", "school")
         .filter(
-            class_status__in=["RECRUITING", "OPEN_AVAILABLE"],
+            class_status__in=[
+                "RECRUITING",
+                "OPEN_AVAILABLE",
+                "READY_FOR_CONFIRMATION",
+                "SENDING_CONFIRMATIONS",
+            ],
             reg_expiry_date__gte=timezone.localdate(),
         )
         .order_by("course__course_code", "class_code")
@@ -361,11 +366,16 @@ def apply_select(request):
 
 
 def _second_choice_options(request):
-    first_choice = request.GET.get("choice_1", "")
+    first_choice = request.GET.get("choice_1", "").strip()
     recruiting_classes = (
         CourseClass.objects.select_related("course", "school")
         .filter(
-            class_status__in=["RECRUITING", "OPEN_AVAILABLE"],
+            class_status__in=[
+                "RECRUITING",
+                "OPEN_AVAILABLE",
+                "READY_FOR_CONFIRMATION",
+                "SENDING_CONFIRMATIONS",
+            ],
             reg_expiry_date__gte=timezone.localdate(),
         )
         .order_by("course__course_code", "class_code")
@@ -396,11 +406,18 @@ def apply_confirm(request):
         messages.error(request, "Please select valid class choices.")
         return redirect("student:apply_select")
 
+    open_statuses = [
+        "RECRUITING",
+        "OPEN_AVAILABLE",
+        "READY_FOR_CONFIRMATION",
+        "SENDING_CONFIRMATIONS",
+    ]
+
     first_choice_class = (
         CourseClass.objects.select_related("course", "school")
         .filter(
             class_code=choice_1,
-            class_status__in=["RECRUITING", "OPEN_AVAILABLE"],
+            class_status__in=open_statuses,
             reg_expiry_date__gte=timezone.localdate(),
         )
         .first()
@@ -409,7 +426,7 @@ def apply_confirm(request):
         CourseClass.objects.select_related("course", "school")
         .filter(
             class_code=choice_2,
-            class_status__in=["RECRUITING", "OPEN_AVAILABLE"],
+            class_status__in=open_statuses,
             reg_expiry_date__gte=timezone.localdate(),
         )
         .first()
