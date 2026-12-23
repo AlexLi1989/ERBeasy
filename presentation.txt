@@ -1,0 +1,692 @@
+ERBeasy 課程報名管理系統
+Multi-School Course & Class Registration System
+`
+項目團隊成員:
+Vincent Chan (#5)
+Alex Li (#2)
+Joe Chan (#9)
+Michael Leung (#15)
+
+2026年12月
+1
+
+目錄 Agenda
+0. 項目簡介 Project Overview
+
+1. 現在存在的問題 Existing Problems
+
+2. 改善方案 Improvement Solution
+
+3. 應用設計 Application Design（ER Diagram、主要頁面、Main Flow Chart）
+
+4. 應用示範 Application Demo
+
+5. 技術探討 Technical Discussion（網絡設計、PostgreSQL、Nginx、DNS、SSL）
+
+6. Future Enhancement
+
+ERBeasy課程報名管理系統
+ERB 課程搜尋、雙志願報名、錄取與候補管理平台
+專案簡介　｜　2026 年 12 月 29 日　
+專案目標
+建立一個跨校共用的網上課程與班別報名平台。
+讓學生自行搜尋、比較、申請、測驗、確認學額及付款。
+讓學校維護班別，讓管理員掌握審批、名額和狀態。
+核心參與角色
+專案小組：		負責需求、設計、開發與推行
+學生：			管理個人課程
+學校 管理員 ：	維護班別、申請
+ERB 管理員：	跨校課程管理、開班審批
+
+核心方向：把分散、依賴人工的流程，轉為清晰、可追蹤的自助服務
+3
+
+現況問題：資訊分散、進度不透明
+help_outline
+01　班別狀態難以掌握
+是否開班、是否取消、尚欠多少人，只能致電註冊處查詢。
+schedule
+02　開班通知被動而延遲
+報名後要等待註冊處通知，學生才知道課程能否開辦。
+autorenew
+04　轉報其他學校須重走流程
+原班別未能開辦時，學生須另找學校並重新申請。
+storefront
+05　測驗、付款、取消及確認仍依賴線下處理
+學生須親身到註冊處，或以電話、WhatsApp 逐項辦理；流程耗時且紀錄分散。
+warning
+共同影響：學生難以自助掌握進度，學校與管理員亦需反覆核對。
+4
+
+改善方案：一站式流程，名額透明
+把搜尋、報名、測驗、確認、付款與班別維護集中在同一平台。
+中央課程目錄與篩選
+依課程分類、關鍵字、學校與班別狀態搜尋及比較。
+雙志願網上報名
+一次提交最多兩個班別，建立報名紀錄並發送確認。
+隨機課程測驗
+每次 15 題，由 100 題題庫抽出，交卷即顯示結果。
+即時狀態與候補資訊
+顯示成功開班、成功入讀、候補或課程取消。
+學生自助確認、取消與付款
+按報名狀態顯示可操作按鈕，減少人工往返與重複查詢。
+學校維護、ERB 統籌
+學校更新班別與名額；ERB 管理跨校審批。
+三項先行確認的業務規則
+開班門檻：達到最低開班人數才可開辦。　｜　優先序：第一志願優先，同序依報名時間排序。
+逾期處理：未於期限確認即釋出學額，交由候補依序遞補。
+5
+
+主流程｜主要頁面
+public
+1. 公開瀏覽與資訊區 (Public Pages)
+首頁 (Index Page)：平台入口，展示熱門分類排行、精選課程推介、快速搜尋欄、最新公告自動輪播（Carousel）及報名流程導覽。
+最新消息總覽與詳情頁 (News & Announcement Detail)：列出所有由系統管理員發佈的官方公告卡片，點擊可進入單篇詳情頁瀏覽主圖、發佈日期與完整內文。
+搜尋結果頁 (Search Result Page)：根據用戶輸入的關鍵字（課程名稱、班別編號、導師或學校）即時列出匹配結果，亦支援一鍵瀏覽全部公開招生班別。
+課程總覽與詳情頁 (Course Directory & Detail)：提供多條件課程目錄篩選，並可檢視單一課程大綱、修讀時數、學費標準及跨校開辦班別時間比較。
+班別詳情頁 (Class Detail Page)：顯示特定班別的開辦學校、授課導師、上課地點、開結課日期、簡化招生狀態標籤及「收藏／立即報名」入口。
+合作學校總覽與詳情頁 (Schools Directory & Detail)：展示合作教育機構名單、搜尋與開班統計，點擊可進入單一學校頁面查看聯絡資訊、GLightbox 校園相簿燈箱及旗下所有開辦班別。
+報名指南與常見問題頁 (How It Works & FAQ)：圖文說明入息級別學費減免標準、雙志願先確認先得機制及退學限制規則。
+聯絡我們與學校加盟頁 (Contact & Partnership)：提供一般查詢、ERB 官方聯絡資訊及新學校加盟申請表單。
+assignment
+2. 報名與測試中心區 (Registration & Test Hub)
+志願選擇頁 (Choice Selection Page)：報名第一步，透過動態連動選單挑選第一志願與可選的第二志願（自動排除重複選項）。
+個人資料申報與自動開戶頁 (Registration Confirm Page)：報名第二步，顯示已選班別資訊卡片，填寫個人身份資料並申報入息級別。系統自動核對重複報名與在讀限制、計算應繳學費，並為首次報名的訪客自動建立帳號與寄發臨時密碼確認信。
+測試中心與 20 分鐘限時測驗 (Test Hub & Timed Admission Test)：需參加測驗的申請人會進入測試中心逐一作答；測驗設有防重整 20 分鐘倒數計時器（到期自動交卷），亦支援中途取消並於日後登入主控台隨時補考。
+person
+3. 帳號認證與學生工作區 (Auth & Student Workspace)
+統一登入與首次強制改密 (Login & Force Password Reset)：供學生與學校代表登入各自工作區；使用系統臨時密碼首次登入的學生必須先重設新密碼方可繼續操作。
+學生個人主控台 (Student Dashboard)：整合多項核心功能模組：
+申請進度與錄取確認 (Pay & Confirm)：追蹤進行中志願狀態、隨時補考、主動退出排隊；收到預留名額後，需繳費者跳轉 Stripe 線上結帳頁面完成付款，全額豁免者透過二次確認視窗直接確認入讀。
+已入讀課程、願望清單與站內通知：檢視已確認入讀的班別與專屬班內學號、管理收藏的感興趣班別（支援直接報名或移除），以及清除或刪除站內通知。
+歷史報名紀錄與個人設定：查閱過往已結課、已取消或曾放棄的申請紀錄，並更新聯絡資料、就業與入息級別及登入密碼。
+admin_panel_settings
+4. 校方與系統管理後台 (School & Admin Panels)
+學校行政主控台 (School Admin Dashboard)：供學校代表檢視開班數據統計、提交新開班申請、編輯待審批班別、在人數達標時手動核准發送錄取通知、查看錄取學生名單，以及透過拖放上傳介面維護學校資料與校園相簿。
+ERB 總管理後台 (Django Admin)：供系統管理員維護基礎課程與合作學校、發佈帶圖最新消息、批量審批新開班申請，並在拒絕開班或變更狀態時記錄原因日誌。
+6
+
+主流程｜由搜尋到入讀或候補
+申請與遴選
+確認與後續
+01　搜尋班別
+按分類、關鍵字、學校與狀態篩選。
+02　檢視班別詳情
+檢查時數、名額、開班狀態及上課地點。
+03　設定兩個志願
+選擇第一、第二志願，可跨學校或課程。
+04　提交報名並完成測驗
+產生報名編號；15 題隨機測驗，及格才進入遴選。
+05　系統按規則遴選
+第一志願優先，同一志願依報名時間排序。
+06　通知學生接受學額
+於期限內確認，逾期即釋出名額予候補。
+07　完成付款與入讀
+完成付款後更新入讀狀態及學生紀錄。
+08　候補遞補或取消班別
+滿額依序遞補；未達最低人數時由學校取消班別。
+決策點：測驗不及格 → 報名失敗　｜　限期未確認 → 名額釋出予候補　｜　人數不足 → 學校取消班別
+7
+
+應用設計｜End-to-End User Flow Chart
+
+8
+
+應用設計｜ER Diagram
+核心資料表結構；PK 為主鍵、FK 為外鍵、UK 為唯一鍵。
+SCHOOL（學校）
+string school_code PK
+string school_name UK
+string phone_no
+string school_address
+image main_image
+image gallery_image_1
+image gallery_image_2
+image gallery_image_3
+image gallery_image_4
+image gallery_image_5
+image gallery_image_6
+boolean is_active
+USER（用戶）
+int id PK
+string email UK
+string password
+string user_type (ERB/SCHOOL/STUDENT)
+string user_name
+string user_post (nullable)
+string contact_no
+boolean must_change_password
+string school_code FK
+STUDENT（學生）
+int id PK
+string student_no UK
+int user_id FK (OneToOne)
+string english_name
+string chinese_name (nullable)
+string hkid (encrypted)
+string hkid_hash UK (SHA-256)
+string sex (M/F)
+string mobile
+string residential_address
+string corresponding_address
+string employment_status
+string salary_range
+COURSE（課程）
+string course_code PK
+string course_name
+text course_description
+decimal no_of_hours
+string category
+string course_type
+string study_mode (FULL/HALF)
+decimal course_fee
+decimal course_subsidize_fee
+boolean test_needed
+date course_effective_date
+date course_expiry_date
+COURSE_CLASS（班別）
+int id PK
+string class_code UK
+string class_name
+string course_code FK
+string school_code FK
+string teacher
+int min_students / max_students
+date class_start_date / end_date
+date reg_expiry_date
+string venue
+string class_status (8 stages)
+text admin_remarks
+REGISTRATION（報名）
+int id PK | string registration_no UK
+string email FK | string class_code
+int choice (1 or 2)
+string class_student_no (nullable)
+string test_status (N/A/PENDING/PASSED/FAILED)
+decimal course_fee / pay_amount
+string pay_by | datetime payment_date
+string payment_status (UNPAID/PAID/FAILED)
+datetime registration_date
+datetime class_offered_at / offer_expires_at
+string status (8 statuses)
+text dropped_reason
+ANNOUNCEMENT（公告）
+int id PK
+string title
+text content
+image main_image
+datetime published_at
+boolean is_active
+int author_id FK (SET_NULL)
+NOTIFICATION（通知）
+int id PK
+int recipient_id FK (CASCADE)
+string message
+boolean is_read
+datetime created_at
+
+應用設計｜ER Diagram
+10
+
+應用設計｜Class Lifecycle State Diagram
+ 
+11
+
+應用設計｜Use Case Diagram
+
+12
+
+應用設計｜Sequence Diagram
+
+
+13
+
+應用設計｜URL & Endpoints
+
+
+
+依功能模組劃分五大路由群組，涵蓋公開瀏覽、帳號認證、報名測驗、學生操作與校方管理後台。
+01　公開瀏覽與查詢
+GET / — 首頁（熱門分類、精選課程與最新消息輪播）
+GET /news/ — 最新消息總覽頁（分頁列表）
+GET /news/<int:announcement_id>/ — 單篇公告詳情頁
+GET /search/ — 全站搜尋結果頁（關鍵字檢索及瀏覽全部公開班別）
+GET /how-it-works/ — 報名流程指南與常見問題 (FAQ) 頁
+GET /contact/ — 聯絡我們與合作加盟查詢頁
+GET /courses/ — 課程目錄總覽與多條件篩選頁
+GET /courses/<str:course_code>/ — 課程詳情與跨校開辦班別比較頁
+GET /courses/class/<int:pk>/ — 單一開辦班別詳情與報名須知頁
+GET /schools/ — 合作學校機構目錄總覽頁
+GET /schools/<str:school_code>/ — 單一學校詳情、GLightbox 相簿與開班列表
+02　帳號與認證
+GET / POST /accounts/login/ — 系統統一登入頁（依角色自動分流主控台）
+POST /accounts/logout/ — 登出並清除工作階段
+GET / POST /accounts/register/ — 學生手動註冊帳號頁（含 HKID 加密建檔）
+GET / POST /accounts/change-password/ — 首次登入臨時密碼強制重設與主動改密頁
+03　報名與入學測驗
+GET /student/apply/ — 報名第一步：挑選課程及第 1／第 2 志願頁
+GET (HTMX) /student/apply/_second_choice_options/ — 動態載入排除第 1 志願後的第 2 志願下拉選單片段
+GET / POST /student/apply/confirm/ — 報名第二步：填寫個人資料、計算學費及自動開戶建檔
+GET /courses/test-hub/ — 入學測試中心分流頁（顯示第 1、第 2 志願待測狀態）
+GET / POST /courses/test/<int:registration_id>/ — 20 分鐘防作弊限時線上入學測驗頁
+04　學生主控台與操作
+GET /student/dashboard/ — 學生個人主控台（志願、已入讀、紀錄、收藏與通知）
+GET / POST /student/dashboard/edit_profile/ — 修改聯絡資料、就業與薪金級別頁
+POST /student/registrations/<id>/drop/ — 主動退出進行中志願（PENDING / PENDING_TEST）
+POST /student/registrations/<id>/decline/ — 拒絕預留學額（觸發 Signal 候補遞補）
+POST /student/registrations/<id>/confirm_free/ — 全額豁免學員二次確認接受錄取
+POST /student/registrations/<id>/confirm_pay/ — 建立 Stripe Checkout Session 並跳轉結帳頁
+GET /student/registrations/<id>/payment_success/ — Stripe 付款成功回調與雙重核實
+GET /student/registrations/<id>/payment_cancel/ — Stripe 付款取消返回提示端點
+POST /student/classes/<id>/toggle_save/ — 加入或移除願望清單收藏班別
+POST /student/notifications/<id>/delete/ — 刪除單筆站內通知
+POST /student/notifications/clear/ — 一鍵清空所有站內通知
+05　學校代表與管理後台
+GET /school/dashboard/ — 學校代表主控台（開班數據統計、列表與錄取名單）
+GET / POST /school/profile/edit/ — 編輯學校資料與上傳封面主圖／6 張相簿（Cloudinary）
+GET / POST /school/classes/create/ — 學校代表提交新開班申請表單
+GET / POST /school/classes/<int:class_id>/edit/ — 修改待審批（PENDING_APPROVAL）班別資料
+POST /school/classes/<int:class_id>/send_confirmation/ — 核准已達標班別並發送錄取確認信
+GET / POST /admin/ — Django 總管理員後台（課程、學校、公告、批量審批與日誌）
+14
+
+應用示範 ｜課程搜尋、比較與申請
+由課程分類和開辦學校開始，完成兩個志願設定與報名提交。
+15
+
+技術設定｜Network Diagram
+16
+
+技術設定｜Software and Servers Used 
+Servers:
+PostgreSQL Database:
+處理所有讀寫交易
+Active Database (10.19.2.114) , Standby Database (10.19.2.115)
+
+Nginx Server（192.168.56.102）：
+
+作為 Reverse Proxy：內聯網 User PC（192.168.56.103）不可直接存取 Application Server
+
+內網用戶經 Nginx 轉發至 http://10.19.2.187:8000 存取應用
+
+SSL Server Certificate：
+
+以 HTTPS 取代 HTTP 連接 Application Server 及數據庫，需安裝 Server Certificates
+
+
+
+
+Software:
+asgiref==3.13.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+cryptography==51.0.1
+Django==5.2.20
+django-debug-toolbar==8.0.0
+django-htmx==1.29.0
+django-widget-tweaks==1.6.0
+idna==3.21
+pillow==13.0.0
+psycopg2==2.9.13
+pycparser==3.12
+python-dotenv==1.2.4
+requests==2.34.2
+sqlparse==0.6.1
+stripe==17.1.0
+typing_extensions==4.16.0
+urllib3==2.8.0
+
+
+17
+
+技術設定｜Nginx Reverse Proxy
+Nginx Server：
+# Modify /etc/nginx/sites-available/default:
+server {
+  listen 8000;
+  server_name erbeasy.com;   # Nginx Server
+
+  location / {
+    proxy_pass http://10.19.2.187:8000;  # Application Server
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+
+server {
+  listen 8010 	ssl;
+  server_name     erbeasy.com    192.168.56.102;
+
+  ssl_certificate     	/etc/nginx/nginx.crt;
+  ssl_certificate_key 	/etc/nginx/nginx.key;
+
+  ssl_protocols       TLSv1.2 TLSv1.3;
+  ssl_ciphers	         HIGH:!aNULL:!MD5;
+
+location / {
+    proxy_pass http://10.19.2.187:8000;  # Application Server
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+Nginx Server：
+Install Nginx Server:
+$ sudo apt update
+$ sudo apt install nginx
+$ sudo systemctl start nginx
+$ sudo systemctl stop nginx
+
+
+Start up Nginx Server:
+$ sudo nano /etc/nginx/sites-available/default
+$ sudo systemctl reload nginx
+
+
+# Create SSL Server Certificate (self-signed cert):
+$ sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout nginx.key -out nginx.crt
+
+
+18
+
+技術設定｜Nginx Reverse Proxy
+Application Server：
+
+Django settings.py :
+[
+ALLOWED_HOSTS = [“localhost”, 
+		“10.19.2.187”,    		# Application Server
+		“192.168.56.102”,	#Nginx Server
+		“erbeasy.com”    		# Nginx Server	
+
+]
+Application Start up :
+$ python manage.py runserver 0.0.0.0.8000
+
+19
+
+技術設定｜DNS Server
+DNS Server：
+Install DNSMASQ:
+$ sudo apt install dnsmasq
+
+Modify /etc/dnsmasq.conf:
+[
+Address=/erbeasy.com/192.168.56.102
+]
+
+Disable Built-in “system-resolved” port 53
+
+$ sudo ss -tulpn | grep :53sudo 
+$ sudo systemctl stop systemd-resolved
+
+
+Modify /etc/systemd/resolved.conf :
+[
+set DNSStubListener-no
+]
+
+Startup DNS Server:
+$ sudo systemctl start dnsmasq
+$ resolvectl status
+
+VM Virtual Box Setting :
+Nginx Server :
+Network Adaptor:
+Bridged Adapter: 10.19.2.81
+Internal Network: 192.168.56.102	
+
+User Machine:
+Network Adaptor:
+Internal Network: 192.168.56.103	# Local Server
+DNS: 192.168.56.102				# Nginx Server
+
+ping 10.19.2.187			# cannot ping Application Server
+http://192.168.56.102:8000 	# access application without cert
+http://erbeasy.com:8000 		# access application with DNS
+https://192.168.56.102:8010 	# access application with SSL
+https://erbeasy.com:8010 	# access application with SSL & DNS
+User Machine Test:
+20
+
+技術設定｜Database Server
+PostgreSQL Server
+Install PostgresSQL Server
+
+$ sudo apt install -y curl ca-certificates 
+$ sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh
+$ sudo apt update
+$ sudo apt -y install postgresql-18 postgresql-client-18
+
+
+
+PostgreSQL Server：
+
+Configure Primary Server (IP: 10.19.2.114)
+
+1.   Create replicate user
+$ sudo -i -u postgres psql
+
+Inside the psql shell, run:
+CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD 'admin@123';
+
+
+Modify Config file
+$ Sudo nano /etc/postgresql/18/main/postgresql.conf
+
+Modify or add the following parameters:
+[
+listen_addresses = '*'
+max_wal_senders = 10
+wal_level = replica
+wal_keep_size = 512MB
+max_replication_slots = 10
+hot_standby = on
+]
+
+
+Virtual Box Sitting
+Primary Database :
+Network Adaptor:
+Bridged Adapter: 10.19.2.114
+
+Standby Database :
+Network Adaptor:
+Bridged Adapter: 10.19.2.115
+
+
+
+
+
+21
+
+技術設定｜Database Server
+PostgreSQL Server
+Edit the /etc/postgresql/18/main/pg_hba.conf :
+
+Add the following line at the end of the file:
+[
+host    replication     replicator    	10.19.2.115/24     	md5
+host    all             	all             		10.19.2.0/24            md5
+]
+
+
+4. Restart PostgreSQL service
+$ sudo systemctl restart postgresql
+
+
+Configure Standby Server (IP: 10.19.2.115)
+
+Modify Config file
+$ Sudo nano /etc/postgresql/18/main/postgresql.conf
+Modify or add the following parameters:
+[
+listen_addresses = '*'
+hot_standby = on
+]
+PostgreSQL Server：
+
+
+2.	Edit the /etc/postgresql/18/main/pg_hba.conf :
+Add the following line at the end of the file:
+[
+host    all             	all             		10.19.2.0/24            md5
+]
+
+3. 	Take a Base Backup from Primary
+$ su -i -u postgres 
+# pg_basebackup -h 10.19.2.114 -D /var/lib/postgresql/18/main/ -U replicator -P -v -R -X stream -C -S slaveslot1
+
+
+4.	Start PostgreSQL service on Standby
+$ sudo systemctl start postgresql
+
+
+22
+
+技術設定｜Database Server
+PostgreSQL Server
+Check Replication :
+
+1. On Primary Server:
+Check the replication status in master server:
+$ sudo -i -u postgres psql -c "SELECT * FROM pg_stat_replication;“
+/* Return one Record */
+
+2. On Standby Server:
+Check the replication status:
+$ sudo -i -u postgres psql -c "SELECT pg_is_in_recovery();“
+/* Return “t” */
+
+
+PostgreSQL Server：
+
+Test Create Data:
+
+1. On Primary Server:
+$ sudo -i -u postgres psql
+
+# \c testdb
+
+# CREATE TABLE replication_test (id INT PRIMARY KEY, data TEXT);
+
+# INSERT INTO replication_test VALUES (1, 'First row');
+
+
+2. On the standby Server, 
+verify that the data is replicated.
+
+$ sudo -i -u postgres psql
+# \c testdb
+# SELECT * FROM replication_test;
+23
+
+技術設定｜Database Server
+PostgreSQL Server
+
+Failover and Check
+On Primary Server:
+$ sudo systemctl stop postgresql
+
+On Standby Server:
+Promte Standby to Primary
+$ sudo -i -u postgres
+pg_ctlcluster 18 main promote
+
+Check the replication status:
+$ sudo -i -u postgres psql -c "SELECT pg_is_in_recovery();“
+/* Return “f” */
+
+
+Restart Application :
+$ python manage.py runserver 0.0.0.0:8000
+
+Application Server：
+
+Django settings.py
+DATABASES = {
+	'default': { 
+		'ENGINE': 		'django.db.backends.postgresql',
+		'NAME':			'erbeasy',
+		'USER':			'vincent',
+		'PASSWORD': 	'123456',
+		'HOST': 			'localhost,10.19.2.114,10.19.2.115',
+		'PORT': 			'5432',
+		'CONN_MAX_AGE': 0,
+		'OPTIONS': {
+			'target_session_attrs': 'read-write',
+			},
+		},
+	}
+24
+
+Future Enhancement｜分階段擴充
+由日常維運走到業務補足，再逐步提升高可用與資安韌性。
+階段一｜先行（0–6 個月）
+題庫維護（100 題）(MC Question Pool）:
+統一測驗試題, 增強公平性及確保學員水平。 從100題的庫隨機選取, 即時知道結果,容易更新。
+
+敏感數據加密及安全 (Data encryption & Security) :
+實施數據庫欄位加密, 例如身份證, 密碼。
+及系統定期自動更改user密碼, 全鏈路 HTTPS
+建立每日排程（Daily Schedule Jobs）:
+取消未確認的學生, 製作報告並寄送給相關方。
+25
+
+Future Enhancement｜分階段擴充
+由日常維運走到業務補足，再逐步提升高可用與資安韌性。
+階段二｜增強（6–12 個月）
+
+教師資料維護 （Teacher Maintenance）:
+合格教師資料維護： 所需學歷, 可教受科目
+
+管理員用戶維護與權限 （Admin User Maintenance）:
+ERB admin可以管理course, 個別學校admin只可以管理自身學校的班別class, 及權限管理
+付款閘道及退款 （Payment Refund）:
+在現payment gateway增加自動退款機制, 改善payment gateway, 各自學校有自己收款帳號, 及對帳報表, 每月發放給個別學院
+增加多語系介面 （Multi-Languages）:
+增加多語言介面, 有英語,繁體及簡體
+26
+
+Future Enhancement｜分階段擴充
+由日常維運走到業務補足，再逐步提升高可用與資安韌性。
+階段二｜增強（6–12 個月）
+
+就業機會頁 （Job Opportunity Page）:
+將現有個別學院的就業機會, 例如港專就業網站整合至到這個網站
+討論區 (Forum) :
+增加討論區及論壇,  學員可以提供課程意見
+操作及用戶使用手冊 (Operation Menu):
+系統需提供完整的操作手冊及用戶使用手冊
+及後勤支援服務
+
+課程維護介面 （Course Admin）:
+讓其他學校可以提交課程，進入待審核狀態，接著進行審核及核實開班。
+27
+
+Future Enhancement｜分階段擴充
+由日常維運走到業務補足，再逐步提升高可用與資安韌性。
+階段三｜擴展（12 個月以上）
+
+主備自動切換 (Resilience Mode):
+支援24小時運作, 提升高可用性(HA), 全面實施多折點運作, 包括前端, 後端及數據層
+跨站點伺服器（Cross Site Servers）:
+Cross site部署, 例如datacenter荔枝角及將軍澳. 或將系統防上雲端方便維護
+定期測試及維護(Regular Test & Maintain) :
+系統需要定期進行壓力測試 Load test, Performance test, Drill test 及 保安評估及審計SRAA。定期維護譬, 如每半年
+
+系統整合 (System Integration):
+ERBeasy系統可以整合到ERB主電腦系統及各院校電腦系統, 可以提升資料可用性及減少人手, 如可以驗查到學生一年內報了多少個全日及半日制課程, 查詢課程資料與教師資料維護
+28
+
+Q & A Session
+問答環節
+29
+
+
+Thank You 多謝！
+30
