@@ -23,10 +23,16 @@ def index(request):
         .annotate(class_count=Count("classes"))
         .order_by("-class_count", "course_name")[:3]
     )
+    accepting_statuses = [
+        "RECRUITING",
+        "OPEN_AVAILABLE",
+        "READY_FOR_CONFIRMATION",
+        "SENDING_CONFIRMATIONS",
+    ]
     upcoming_classes = (
         CourseClass.objects.select_related("course", "school")
         .filter(
-            class_status__in=PUBLIC_CLASS_STATUSES,
+            class_status__in=accepting_statuses,
             reg_expiry_date__gte=today,
         )
         .order_by("class_start_date")[:6]
